@@ -27,6 +27,7 @@
 | `refactor` | без изменения поведения | `refactor(art): extract texture keys into TEXTURES` |
 | `chore` | зависимости, конфиги, инструменты | `chore(deps): add jsfxr for retro sound effects` |
 | `build` | сборка, деплой | `build(vite): set relative base for static hosting` |
+| `ci` | CI/CD-конфигурация (workflows) | `ci(pages): add guarded GitHub Pages deploy workflow` |
 
 Scope — по модулю/теме: `combat`, `rooms`, `ui`, `art`, `agents`, `docs`, `deps`, `audio`, `balance`. Тело коммита (по желанию) объясняет **зачем**, а не дублирует diff.
 

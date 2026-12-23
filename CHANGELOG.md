@@ -5,6 +5,12 @@
 
 ## [Unreleased]
 
+### Added
+
+- GitHub Actions: `ci.yml` (typecheck, lint, тесты и сборка для pull request'ов) и `pages.yml` (проверка, сборка и деплой `dist/` на GitHub Pages при push в `main`/вручную).
+- Защита в `pages.yml`: деплой выполняется только если GitHub Pages включён с источником «GitHub Actions», иначе workflow завершается зелёным с notice и пропускает публикацию.
+- `docs/deployment.md`: статус GitHub Pages (репозиторий приватный, план GitHub Free — публикация сейчас недоступна), пошаговое включение, альтернативы для приватного репозитория и справка по облачной разработке с OpenCode.
+
 ## [0.1.0] — 2026-12-23
 
 ### Added

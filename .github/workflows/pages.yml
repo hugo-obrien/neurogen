@@ -1,0 +1,88 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Check and build
+    runs-on: ubuntu-latest
+    outputs:
+      pages-ready: ${{ steps.pages.outputs.ready }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run checks and build
+        run: npm run check
+
+      # GitHub Pages is unavailable for private repositories on the Free plan
+      # and requires the "GitHub Actions" publishing source. Instead of failing
+      # every push, check availability and skip deployment with a clear notice.
+      # Details and activation steps: docs/deployment.md
+      - name: Check that GitHub Pages is enabled (Actions source)
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          status=$(curl -sS -o pages.json -w "%{http_code}" \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/pages")
+          build_type=$(node -e "try{const p=require('./pages.json');console.log(p.build_type||'')}catch{console.log('')}")
+          rm -f pages.json
+          if [ "$status" = "200" ] && [ "$build_type" = "workflow" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+            echo "GitHub Pages is enabled with the GitHub Actions source: deployment will proceed."
+            echo "### GitHub Pages: deployment enabled" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=GitHub Pages deployment skipped::Pages is not enabled for this repository or its source is not 'GitHub Actions' (HTTP $status, build_type=${build_type:-none}). See docs/deployment.md."
+            echo "### GitHub Pages: deployment skipped" >> "$GITHUB_STEP_SUMMARY"
+            echo "Pages is not enabled for this repository, or its publishing source is not **GitHub Actions** (HTTP $status, build_type \`${build_type:-none}\`)." >> "$GITHUB_STEP_SUMMARY"
+            echo "The game was built and checked, but nothing was published. Activation steps: [docs/deployment.md](../blob/main/docs/deployment.md)." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Configure Pages
+        if: steps.pages.outputs.ready == 'true'
+        uses: actions/configure-pages@v6
+
+      - name: Upload Pages artifact
+        if: steps.pages.outputs.ready == 'true'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: ./dist
+
+  deploy:
+    name: Deploy
+    needs: build
+    if: needs.build.outputs.pages-ready == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
