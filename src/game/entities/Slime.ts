@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { TEXTURES } from '../art/placeholders';
 import { SLIME } from '../constants';
 import { directionTo } from '../systems/combat';
+import { HealthBar } from '../ui/HealthBar';
 
 /**
  * Basic melee enemy: walks straight at the knight and damages him on contact.
@@ -15,6 +16,7 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
 
   private stunnedUntil = 0;
   private readonly shadowSprite: Phaser.GameObjects.Image;
+  private readonly hpBar: HealthBar;
   private readonly onDeath: (slime: Slime) => void;
 
   constructor(scene: Phaser.Scene, x: number, y: number, onDeath: (slime: Slime) => void) {
@@ -30,6 +32,10 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
     this.setCollideWorldBounds(true);
 
     this.shadowSprite = scene.add.image(x, y, TEXTURES.shadow).setAlpha(0.35).setScale(0.8);
+    this.hpBar = new HealthBar(scene, x, y - SLIME.hpBarOffsetY, {
+      width: SLIME.hpBarWidth,
+      height: SLIME.hpBarHeight,
+    }).setValue(this.hp, SLIME.maxHp);
     this.syncVisuals();
   }
 
@@ -49,6 +55,7 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
     if (!this.alive) return false;
 
     this.hp -= damage;
+    this.hpBar.setValue(this.hp, SLIME.maxHp);
     this.stunnedUntil = now + SLIME.hitStunMs;
 
     const push = directionTo({ x: attackerX, y: attackerY }, { x: this.x, y: this.y });
@@ -66,6 +73,7 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
   syncVisuals(): void {
     this.setDepth(this.y);
     this.shadowSprite.setPosition(this.x, this.y + 1).setDepth(this.y - 1);
+    this.hpBar.setPosition(this.x, this.y - SLIME.hpBarOffsetY);
   }
 
   private die(): void {
@@ -73,6 +81,13 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
     this.body.enable = false;
     this.shadowSprite.destroy();
     this.onDeath(this);
+
+    this.scene.tweens.add({
+      targets: this.hpBar,
+      alpha: 0,
+      duration: 120,
+      onComplete: () => this.hpBar.destroy(),
+    });
 
     this.scene.tweens.add({
       targets: this,
@@ -87,6 +102,7 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
 
   override destroy(fromScene?: boolean): void {
     if (this.shadowSprite.scene) this.shadowSprite.destroy();
+    if (this.hpBar.scene) this.hpBar.destroy();
     super.destroy(fromScene);
   }
 }

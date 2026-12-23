@@ -22,6 +22,16 @@ export const COLORS = {
   background: '#0b0e14',
 } as const;
 
+/**
+ * Render depth bands shared by world-space UI, HUD and overlays.
+ * Actors and walls use dynamic depths based on their y position (all below this).
+ */
+export const DEPTHS = {
+  hpBar: 900,
+  hud: 1000,
+  overlay: 2000,
+} as const;
+
 export const KNIGHT = {
   speed: 250,
   maxHp: 100,
@@ -37,6 +47,10 @@ export const KNIGHT = {
   attackDamage: 34,
   attackCooldownMs: 320,
   invulnerableMs: 750,
+  /** World-space health bar above the helmet: inner size and vertical offset. */
+  hpBarWidth: 56,
+  hpBarHeight: 8,
+  hpBarOffsetY: 70,
 } as const;
 
 export const SLIME = {
@@ -50,6 +64,10 @@ export const SLIME = {
   bodyOffsetX: 6,
   bodyOffsetY: 12,
   originY: 0.84,
+  /** World-space health bar above the slime: inner size and vertical offset. */
+  hpBarWidth: 36,
+  hpBarHeight: 6,
+  hpBarOffsetY: 31,
 } as const;
 
 /** Slime spawn points in room cells (column, row) — always inside the floor area. */

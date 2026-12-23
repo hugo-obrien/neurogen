@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { createPlaceholderTextures, TEXTURES } from '../art/placeholders';
 import {
   COLORS,
+  DEPTHS,
   KNIGHT,
   PIXEL_SCALE,
   ROOM,
@@ -277,7 +278,7 @@ export class ArenaScene extends Phaser.Scene {
     const now = this.time.now;
     if (now < this.knight.invulnerableUntil) return;
 
-    this.knight.hp = Math.max(0, this.knight.hp - SLIME.contactDamage);
+    this.knight.takeDamage(SLIME.contactDamage);
     this.knight.invulnerableUntil = now + KNIGHT.invulnerableMs;
 
     this.knight.setTint(0xff6b6b);
@@ -310,11 +311,11 @@ export class ArenaScene extends Phaser.Scene {
       color: '#f2f5fa',
     };
 
-    this.hpText = this.add.text(28, 20, '', baseStyle).setDepth(1000);
+    this.hpText = this.add.text(28, 20, '', baseStyle).setDepth(DEPTHS.hud);
     this.remainingText = this.add
       .text(VIEW.width - 28, 20, '', baseStyle)
       .setOrigin(1, 0)
-      .setDepth(1000);
+      .setDepth(DEPTHS.hud);
 
     this.add
       .text(VIEW.width / 2, VIEW.height - 20, UI.hint, {
@@ -324,7 +325,7 @@ export class ArenaScene extends Phaser.Scene {
       })
       .setOrigin(0.5, 1)
       .setAlpha(0.6)
-      .setDepth(1000);
+      .setDepth(DEPTHS.hud);
 
     this.refreshHud();
   }
@@ -348,7 +349,7 @@ export class ArenaScene extends Phaser.Scene {
 
     this.add
       .rectangle(VIEW.width / 2, VIEW.height / 2, VIEW.width, VIEW.height, 0x05070c, 0.72)
-      .setDepth(2000);
+      .setDepth(DEPTHS.overlay);
 
     this.add
       .text(VIEW.width / 2, VIEW.height / 2 - 50, victory ? UI.victory : UI.defeat, {
@@ -360,7 +361,7 @@ export class ArenaScene extends Phaser.Scene {
         strokeThickness: 8,
       })
       .setOrigin(0.5)
-      .setDepth(2001);
+      .setDepth(DEPTHS.overlay + 1);
 
     this.add
       .text(VIEW.width / 2, VIEW.height / 2 + 40, UI.restart, {
@@ -369,6 +370,6 @@ export class ArenaScene extends Phaser.Scene {
         color: '#f2f5fa',
       })
       .setOrigin(0.5)
-      .setDepth(2001);
+      .setDepth(DEPTHS.overlay + 1);
   }
 }

@@ -1,6 +1,6 @@
 # Архитектура
 
-- **Версия:** 0.2 (2026-12-23)
+- **Версия:** 0.3 (2026-12-23)
 - **Статус:** описывает фактическое состояние M0 и целевую структуру M1 (явно помечена как план).
 
 ## 1. Обзор
@@ -36,19 +36,22 @@ src/
   style.css                   полноэкранный контейнер, pixelated-канвас
   vite-env.d.ts               типы Vite
   game/
-    constants.ts              VIEW, PIXEL_SCALE, TILE, ROOM, COLORS, KNIGHT, SLIME, точки спавна
+    constants.ts              VIEW, PIXEL_SCALE, TILE, ROOM, COLORS, DEPTHS, KNIGHT, SLIME, точки спавна
     createGame.ts             конфиг Phaser (1280×720, FIT, pixelArt, arcade, сцены)
     art/
       placeholders.ts         процедурные текстуры + TEXTURES
     entities/
-      Knight.ts               игрок: движение, тень, depth, хитбокс ступней
-      Slime.ts                враг: преследование, получение урона, смерть, тень
+      Knight.ts               игрок: движение, takeDamage, тень, хпбар, depth, хитбокс ступней
+      Slime.ts                враг: преследование, получение урона, смерть, тень, хпбар
     scenes/
       ArenaScene.ts           стартовая арена: комната, ввод, бой, HUD, финал, рестарт
     systems/
       combat.ts               normalize, directionTo, isInMeleeArc
       combat.test.ts          13 юнит-тестов
+      health.ts               healthRatio, healthBarColor, HEALTH_COLORS
+      health.test.ts          8 юнит-тестов
     ui/
+      HealthBar.ts            мировой хпбар (Container): контур, трек, заполнение
       strings.ts              UI (русский)
 public/
   favicon.svg
@@ -82,14 +85,15 @@ docs/                         проектная и агентская доку�
 3. Если мышь уже двигали/кликали — `updateFacing(pointer.x, pointer.y)`: вектор от рыцаря к курсору, `flipX` по знаку `x`.
 4. Горизонтальная и вертикальная оси из `WASD` → `knight.move()` (нормализация диагонали).
 5. `slime.think(knight.x, knight.y, now)` — скорость к рыцарю, если слизень жив и не оглушён.
-6. `syncVisuals()` у рыцаря и живых слизней: `depth = y`, позиция тени.
+6. `syncVisuals()` у рыцаря и живых слизней: `depth = y`, позиция тени и хпбара `(x, y − hpBarOffsetY)`.
 
 ### 3.4. Ввод и удар
 
 - `pointerdown` (ЛКМ): `updateFacing` → `tryAttack()`.
 - `tryAttack()`: проверка кулдауна → `spawnSlashEffect()` → для каждого живого слизня `isInMeleeArc(...)` → `slime.takeHit(34, knight.x, knight.y, now)`.
-- `takeHit`: уменьшение HP, оглушение 160 мс, отбрасывание 240 px/с, белая вспышка (`setTintFill`, снятие через 70 мс), при HP ≤ 0 — `die()`.
-- `die()`: `alive = false`, `body.enable = false`, тень удаляется, вызывается `onDeath` (сцена уменьшает счётчик), твин «сплющивания» и `destroy()`.
+- `takeHit`: уменьшение HP и обновление хпбара (`hpBar.setValue`), оглушение 160 мс, отбрасывание 240 px/с, белая вспышка (`setTintFill`, снятие через 70 мс), при HP ≤ 0 — `die()`.
+- `die()`: `alive = false`, `body.enable = false`, тень удаляется, хпбар плавно гаснет (120 мс) и уничтожается, вызывается `onDeath` (сцена уменьшает счётчик), твин «сплющивания» и `destroy()`.
+- Контактный урон (`handleContact`): `knight.takeDamage(15)` уменьшает HP и обновляет хпбар рыцаря; проверка i-frames и `endGame(false)` остаются в сцене.
 - Если в комнате не осталось живых врагов — `endGame(true)`; если HP рыцаря 0 — `endGame(false)`.
 
 ### 3.5. Конец боя и рестарт
@@ -105,6 +109,7 @@ docs/                         проектная и агентская доку�
 - Пол: `depth 0`. Стена: текстура 48×72, `origin (0.5, 1)` в точке `(cellX + 24, cellY + 48)`, `depth = cellY + 48`.
 - Акторы: `originY ≈ 0.83–0.84` (точка у ног), `depth = y`, тень на `depth = y - 1`.
 - Границы арены: `x ∈ [originX + 48, originX + 15*48]`, `y ∈ [originY + 48, originY + 10*48]`, т.е. прямоугольник 672×432 px.
+- **Хпбары** — мировые объекты `HealthBar` (Container из `ui/HealthBar.ts`) на полосе глубины `DEPTHS.hpBar = 900`: выше стен и персонажей, ниже HUD (`DEPTHS.hud = 1000`) и оверлеев финала (`DEPTHS.overlay = 2000`). Позиция — `(x, y − offsetY)` из констант сущности; заполнение — прямоугольник с `origin (0, 0.5)`, ширина которого равна `healthRatio(hp, max)`, цвет — `healthBarColor(ratio)` (чистые функции из `systems/health.ts`).
 
 ## 5. Боевая математика
 
@@ -134,7 +139,7 @@ sprite.rotation = angle
 
 ## 7. Тестирование
 
-- **Юнит-тесты (Vitest, Node):** `src/game/systems/*.test.ts` — чистая математика. Запуск: `npm.cmd run test`.
+- **Юнит-тесты (Vitest, Node):** `src/game/systems/*.test.ts` — чистая математика и здоровье; сейчас 21 тест в двух файлах (`combat.test.ts` — 13, `health.test.ts` — 8). Запуск: `npm.cmd run test`.
 - **Статическая проверка:** `tsc --noEmit` (strict), ESLint, Prettier.
 - **Ручная проверка в браузере:** dev-сервер + чек-лист из `docs/ai/skills/playtest/SKILL.md`.
 - **Отладка и скриптовые проверки:** в dev-режиме `main.ts` публикует игру как `window.__KNIGHT_QUEST__` (в production отсутствует); примеры и фактические результаты прогона M0 — в `docs/testing.md` §5.

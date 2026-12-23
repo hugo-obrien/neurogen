@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { TEXTURES } from '../art/placeholders';
 import { KNIGHT } from '../constants';
 import { normalize } from '../systems/combat';
+import { HealthBar } from '../ui/HealthBar';
 
 /**
  * The player character: a knight whose physics body covers only his feet.
@@ -14,6 +15,7 @@ export class Knight extends Phaser.Physics.Arcade.Sprite {
   invulnerableUntil = 0;
 
   private readonly shadowSprite: Phaser.GameObjects.Image;
+  private readonly hpBar: HealthBar;
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
     super(scene, x, y, TEXTURES.knight);
@@ -27,6 +29,10 @@ export class Knight extends Phaser.Physics.Arcade.Sprite {
     this.setCollideWorldBounds(true);
 
     this.shadowSprite = scene.add.image(x, y, TEXTURES.shadow).setAlpha(0.35);
+    this.hpBar = new HealthBar(scene, x, y - KNIGHT.hpBarOffsetY, {
+      width: KNIGHT.hpBarWidth,
+      height: KNIGHT.hpBarHeight,
+    }).setValue(this.hp, KNIGHT.maxHp);
     this.syncVisuals();
   }
 
@@ -36,14 +42,22 @@ export class Knight extends Phaser.Physics.Arcade.Sprite {
     this.setVelocity(direction.x * KNIGHT.speed, direction.y * KNIGHT.speed);
   }
 
-  /** Updates pseudo-depth (y-sorting) and the ground shadow. */
+  /** Applies damage (clamped at zero) and refreshes the health bar. */
+  takeDamage(amount: number): void {
+    this.hp = Math.max(0, this.hp - amount);
+    this.hpBar.setValue(this.hp, KNIGHT.maxHp);
+  }
+
+  /** Updates pseudo-depth (y-sorting), the ground shadow and the floating health bar. */
   syncVisuals(): void {
     this.setDepth(this.y);
     this.shadowSprite.setPosition(this.x, this.y + 1).setDepth(this.y - 1);
+    this.hpBar.setPosition(this.x, this.y - KNIGHT.hpBarOffsetY);
   }
 
   override destroy(fromScene?: boolean): void {
     if (this.shadowSprite.scene) this.shadowSprite.destroy();
+    if (this.hpBar.scene) this.hpBar.destroy();
     super.destroy(fromScene);
   }
 }
