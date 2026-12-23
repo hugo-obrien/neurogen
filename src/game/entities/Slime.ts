@@ -1,0 +1,92 @@
+import Phaser from 'phaser';
+import { TEXTURES } from '../art/placeholders';
+import { SLIME } from '../constants';
+import { directionTo } from '../systems/combat';
+
+/**
+ * Basic melee enemy: walks straight at the knight and damages him on contact.
+ * Dies after enough sword hits, notifying the scene through `onDeath`.
+ */
+export class Slime extends Phaser.Physics.Arcade.Sprite {
+  declare body: Phaser.Physics.Arcade.Body;
+
+  hp: number = SLIME.maxHp;
+  alive = true;
+
+  private stunnedUntil = 0;
+  private readonly shadowSprite: Phaser.GameObjects.Image;
+  private readonly onDeath: (slime: Slime) => void;
+
+  constructor(scene: Phaser.Scene, x: number, y: number, onDeath: (slime: Slime) => void) {
+    super(scene, x, y, TEXTURES.slime);
+
+    this.onDeath = onDeath;
+    this.setOrigin(0.5, SLIME.originY);
+    scene.add.existing(this);
+    scene.physics.add.existing(this);
+
+    this.body.setSize(SLIME.bodyWidth, SLIME.bodyHeight);
+    this.body.setOffset(SLIME.bodyOffsetX, SLIME.bodyOffsetY);
+    this.setCollideWorldBounds(true);
+
+    this.shadowSprite = scene.add.image(x, y, TEXTURES.shadow).setAlpha(0.35).setScale(0.8);
+    this.syncVisuals();
+  }
+
+  /** Chases the target unless dead or briefly stunned by a hit. */
+  think(targetX: number, targetY: number, now: number): void {
+    if (!this.alive || now < this.stunnedUntil) return;
+
+    const direction = directionTo({ x: this.x, y: this.y }, { x: targetX, y: targetY });
+    this.setVelocity(direction.x * SLIME.speed, direction.y * SLIME.speed);
+  }
+
+  /**
+   * Applies damage and knockback. Returns true when the hit connected
+   * (so the caller can count it for hit feedback).
+   */
+  takeHit(damage: number, attackerX: number, attackerY: number, now: number): boolean {
+    if (!this.alive) return false;
+
+    this.hp -= damage;
+    this.stunnedUntil = now + SLIME.hitStunMs;
+
+    const push = directionTo({ x: attackerX, y: attackerY }, { x: this.x, y: this.y });
+    this.setVelocity(push.x * SLIME.knockback, push.y * SLIME.knockback);
+
+    this.setTintFill(0xffffff);
+    this.scene.time.delayedCall(70, () => {
+      if (this.active) this.clearTint();
+    });
+
+    if (this.hp <= 0) this.die();
+    return true;
+  }
+
+  syncVisuals(): void {
+    this.setDepth(this.y);
+    this.shadowSprite.setPosition(this.x, this.y + 1).setDepth(this.y - 1);
+  }
+
+  private die(): void {
+    this.alive = false;
+    this.body.enable = false;
+    this.shadowSprite.destroy();
+    this.onDeath(this);
+
+    this.scene.tweens.add({
+      targets: this,
+      alpha: 0,
+      scaleX: 1.4,
+      scaleY: 0.3,
+      duration: 160,
+      ease: 'Cubic.easeIn',
+      onComplete: () => this.destroy(),
+    });
+  }
+
+  override destroy(fromScene?: boolean): void {
+    if (this.shadowSprite.scene) this.shadowSprite.destroy();
+    super.destroy(fromScene);
+  }
+}

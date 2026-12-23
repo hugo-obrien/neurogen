@@ -1,0 +1,33 @@
+# dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# build output
+dist/
+dist-ssr/
+coverage/
+*.tsbuildinfo
+
+# local env & caches
+.env
+.env.*
+!.env.example
+.vite/
+*.local
+
+# logs
+*.log
+npm-debug.log*
+
+# editors / OS
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.DS_Store
+Thumbs.db
+
+# local scratch (not part of the game)
+.tmp/
+tmp/
