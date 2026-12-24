@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { COLORS, VIEW } from './constants';
-import { ArenaScene } from './scenes/ArenaScene';
+import { GameScene } from './scenes/GameScene';
 
 /** Builds the Phaser game config and mounts the game into `parent`. */
 export function createGame(parent = 'game'): Phaser.Game {
@@ -23,7 +23,7 @@ export function createGame(parent = 'game'): Phaser.Game {
         debug: false,
       },
     },
-    scene: [ArenaScene],
+    scene: [GameScene],
   };
 
   return new Phaser.Game(config);

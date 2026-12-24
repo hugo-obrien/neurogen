@@ -1,41 +1,41 @@
 import Phaser from 'phaser';
 import { TEXTURES } from '../art/placeholders';
-import { SLIME } from '../constants';
+import { RAT } from '../constants';
 import { directionTo } from '../systems/combat';
 import { HealthBar } from '../ui/HealthBar';
 
 /**
- * Basic melee enemy: walks straight at the knight and damages him on contact.
+ * Basement pest: walks straight at the knight and bites on contact.
  * Dies after enough sword hits, notifying the scene through `onDeath`.
  */
-export class Slime extends Phaser.Physics.Arcade.Sprite {
+export class Rat extends Phaser.Physics.Arcade.Sprite {
   declare body: Phaser.Physics.Arcade.Body;
 
-  hp: number = SLIME.maxHp;
+  hp: number = RAT.maxHp;
   alive = true;
 
   private stunnedUntil = 0;
   private readonly shadowSprite: Phaser.GameObjects.Image;
   private readonly hpBar: HealthBar;
-  private readonly onDeath: (slime: Slime) => void;
+  private readonly onDeath: (rat: Rat) => void;
 
-  constructor(scene: Phaser.Scene, x: number, y: number, onDeath: (slime: Slime) => void) {
-    super(scene, x, y, TEXTURES.slime);
+  constructor(scene: Phaser.Scene, x: number, y: number, onDeath: (rat: Rat) => void) {
+    super(scene, x, y, TEXTURES.rat);
 
     this.onDeath = onDeath;
-    this.setOrigin(0.5, SLIME.originY);
+    this.setOrigin(0.5, RAT.originY);
     scene.add.existing(this);
     scene.physics.add.existing(this);
 
-    this.body.setSize(SLIME.bodyWidth, SLIME.bodyHeight);
-    this.body.setOffset(SLIME.bodyOffsetX, SLIME.bodyOffsetY);
+    this.body.setSize(RAT.bodyWidth, RAT.bodyHeight);
+    this.body.setOffset(RAT.bodyOffsetX, RAT.bodyOffsetY);
     this.setCollideWorldBounds(true);
 
     this.shadowSprite = scene.add.image(x, y, TEXTURES.shadow).setAlpha(0.35).setScale(0.8);
-    this.hpBar = new HealthBar(scene, x, y - SLIME.hpBarOffsetY, {
-      width: SLIME.hpBarWidth,
-      height: SLIME.hpBarHeight,
-    }).setValue(this.hp, SLIME.maxHp);
+    this.hpBar = new HealthBar(scene, x, y - RAT.hpBarOffsetY, {
+      width: RAT.hpBarWidth,
+      height: RAT.hpBarHeight,
+    }).setValue(this.hp, RAT.maxHp);
     this.syncVisuals();
   }
 
@@ -44,7 +44,8 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
     if (!this.alive || now < this.stunnedUntil) return;
 
     const direction = directionTo({ x: this.x, y: this.y }, { x: targetX, y: targetY });
-    this.setVelocity(direction.x * SLIME.speed, direction.y * SLIME.speed);
+    this.setVelocity(direction.x * RAT.speed, direction.y * RAT.speed);
+    if (Math.abs(direction.x) > 0.1) this.setFlipX(direction.x < 0);
   }
 
   /**
@@ -55,11 +56,11 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
     if (!this.alive) return false;
 
     this.hp -= damage;
-    this.hpBar.setValue(this.hp, SLIME.maxHp);
-    this.stunnedUntil = now + SLIME.hitStunMs;
+    this.hpBar.setValue(this.hp, RAT.maxHp);
+    this.stunnedUntil = now + RAT.hitStunMs;
 
     const push = directionTo({ x: attackerX, y: attackerY }, { x: this.x, y: this.y });
-    this.setVelocity(push.x * SLIME.knockback, push.y * SLIME.knockback);
+    this.setVelocity(push.x * RAT.knockback, push.y * RAT.knockback);
 
     this.setTintFill(0xffffff);
     this.scene.time.delayedCall(70, () => {
@@ -73,7 +74,7 @@ export class Slime extends Phaser.Physics.Arcade.Sprite {
   syncVisuals(): void {
     this.setDepth(this.y);
     this.shadowSprite.setPosition(this.x, this.y + 1).setDepth(this.y - 1);
-    this.hpBar.setPosition(this.x, this.y - SLIME.hpBarOffsetY);
+    this.hpBar.setPosition(this.x, this.y - RAT.hpBarOffsetY);
   }
 
   private die(): void {

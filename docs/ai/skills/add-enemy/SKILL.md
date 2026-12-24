@@ -2,15 +2,15 @@
 
 - **Когда использовать:** нужен новый тип противника (скелет, летучая мышь, босс).
 - **Роли:** гейм-дизайнер → геймплей-программист → QA.
-- **Входы:** `docs/game-design.md` §6–7, `src/game/entities/Slime.ts`, `src/game/constants.ts`, `src/game/scenes/ArenaScene.ts` (или `DungeonScene` после M1).
+- **Входы:** `docs/game-design.md` §6–7, `src/game/entities/Rat.ts`, `src/game/constants.ts`, `src/game/scenes/GameScene.ts`.
 - **Результат:** новый враг в игре, его параметры в дизайн-доке, тесты (если есть чистая логика), плейтест, запись в `CHANGELOG.md`.
 
 ## Шаги
 
-1. **Дизайн.** Опиши врага в `docs/game-design.md` §7 и добавь строку параметров в §6: HP, скорость, урон, поведение, сколько ударов рыцаря нужно, чем отличается от слизня. Убедись, что он усиливает столпы дизайна, а не просто «ещё один слизень».
+1. **Дизайн.** Опиши врага в `docs/game-design.md` §7 и добавь строку параметров в §6: HP, скорость, урон, поведение, сколько ударов рыцаря нужно, чем отличается от крысы. Убедись, что он усиливает столпы дизайна, а не просто «ещё одна крыса».
 2. **Константы.** Добавь `export const <ENEMY> = { ... } as const` в `src/game/constants.ts` со всеми числами (включая хитбокс, тайминги, отбрасывание).
 3. **Чистая логика.** Если поведение сложнее «идти к игроку» (например, замах с сектором удара, рывок по таймеру) — вынеси расчёт в `src/game/systems/<enemy>.ts` или расширь `combat.ts` и покрой тестами (границы таймингов, дистанции, сектора).
-4. **Сущность.** Создай `src/game/entities/<Enemy>.ts` по образцу `Slime.ts`:
+4. **Сущность.** Создай `src/game/entities/<Enemy>.ts` по образцу `Rat.ts`:
    - наследует `Phaser.Physics.Arcade.Sprite`, `declare body`;
    - `originY` у ног, тень на `depth = y - 1`, `syncVisuals()`;
    - методы `think(...)`/`updateBehavior(...)`, `takeHit(...)`, `die()`, `destroy()`;
@@ -38,4 +38,4 @@
 
 ## Связанные документы
 
-`docs/game-design.md`, `docs/architecture.md`, `docs/ai/skills/vertical-slice-feature/SKILL.md`, `src/game/entities/Slime.ts`.
+`docs/game-design.md`, `docs/architecture.md`, `docs/ai/skills/vertical-slice-feature/SKILL.md`, `src/game/entities/Rat.ts`.

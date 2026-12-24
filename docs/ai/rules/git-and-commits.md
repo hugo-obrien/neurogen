@@ -19,9 +19,9 @@
 | Тип | Назначение | Пример |
 | --- | --- | --- |
 | `feat` | новая возможность | `feat(rooms): add locked doors and room transitions` |
-| `fix` | исправление | `fix(combat): stop dead slimes from dealing contact damage` |
+| `fix` | исправление | `fix(combat): stop dead rats from dealing contact damage` |
 | `balance` | числа баланса | `balance(knight): raise attack cooldown to 320 ms` |
-| `art` | графика, звук | `art(sprites): replace slime placeholder with CC0 sprite` |
+| `art` | графика, звук | `art(sprites): replace rat placeholder with CC0 sprite` |
 | `docs` | документация | `docs(agents): add add-enemy skill` |
 | `test` | тесты | `test(combat): cover cone border cases` |
 | `refactor` | без изменения поведения | `refactor(art): extract texture keys into TEXTURES` |

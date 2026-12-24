@@ -40,7 +40,7 @@
 | `chore` | зависимости, конфиги, инструменты |
 | `build` | сборка/деплой |
 
-Примеры: `feat(combat): add melee arc hit detection`, `docs(agents): add playtest skill`, `balance(slime): reduce contact damage to 15`.
+Примеры: `feat(combat): add melee arc hit detection`, `docs(agents): add playtest skill`, `balance(rat): reduce contact damage to 15`.
 
 - Без явной просьбы пользователя: никаких `git push`, `reset --hard`, `rebase`, `commit --amend` опубликованных коммитов.
 - Не коммить `node_modules/`, `dist/`, `*.log`, `.env*`, временные файлы; проверяй `git status` перед коммитом.

@@ -7,16 +7,27 @@ import { PIXEL_SCALE } from '../constants';
  * PIXEL_SCALE, which keeps everything crisp and gives a pixel-art feel
  * until real CC0 / AI-generated sprites replace these keys.
  *
- * Texture keys produced here: floor, wall, shadow, knight, slime, slash.
+ * Texture keys produced here: floor, wall, tavern-floor, tavern-wall, shadow,
+ * knight, rat, keeper, bar-counter, door-closed, door-open, stairs-up, slash,
+ * key-icon, mug-icon.
  */
 
 export const TEXTURES = {
   floor: 'floor',
   wall: 'wall',
+  tavernFloor: 'tavern-floor',
+  tavernWall: 'tavern-wall',
   shadow: 'shadow',
   knight: 'knight',
-  slime: 'slime',
+  rat: 'rat',
+  keeper: 'keeper',
+  barCounter: 'bar-counter',
+  doorClosed: 'door-closed',
+  doorOpen: 'door-open',
+  stairsUp: 'stairs-up',
   slash: 'slash',
+  keyIcon: 'key-icon',
+  mugIcon: 'mug-icon',
 } as const;
 
 type Painter = (ctx: CanvasRenderingContext2D) => void;
@@ -191,26 +202,284 @@ function paintKnight(ctx: CanvasRenderingContext2D): void {
   px(ctx, 6, 7, 7, 1, c.steelDark);
 }
 
-function paintSlime(ctx: CanvasRenderingContext2D): void {
-  const body = '#4fc36b';
-  const bodyDark = '#2f8f4e';
-  const highlight = '#9be89a';
-  const eye = '#10151f';
+function paintRat(ctx: CanvasRenderingContext2D): void {
+  const fur = '#8f8a83';
+  const furDark = '#625d57';
+  const furLight = '#b5aea3';
+  const pink = '#e59aa3';
+  const pinkDark = '#bd6f7c';
+  const eye = '#ff4d4d';
+  const paw = '#4a4540';
 
-  px(ctx, 4, 1, 4, 1, body);
-  px(ctx, 3, 2, 6, 1, body);
-  px(ctx, 2, 3, 8, 1, body);
-  px(ctx, 1, 4, 10, 4, body);
-  px(ctx, 2, 8, 8, 1, bodyDark);
-  px(ctx, 1, 7, 1, 1, bodyDark);
-  px(ctx, 10, 7, 1, 1, bodyDark);
-  // Highlight.
-  px(ctx, 3, 3, 2, 2, highlight);
-  // Eyes with a tiny glint.
-  px(ctx, 4, 5, 1, 2, eye);
-  px(ctx, 8, 5, 1, 2, eye);
-  px(ctx, 4, 5, 1, 1, '#ffffff');
-  px(ctx, 8, 5, 1, 1, '#ffffff');
+  // Tail curling behind the body (to the left).
+  px(ctx, 3, 5, 1, 1, pink);
+  px(ctx, 2, 6, 1, 1, pink);
+  px(ctx, 1, 6, 1, 1, pinkDark);
+  px(ctx, 0, 5, 1, 1, pinkDark);
+
+  // Body with a lighter belly and back highlight.
+  px(ctx, 4, 2, 5, 1, fur);
+  px(ctx, 3, 3, 8, 1, fur);
+  px(ctx, 2, 4, 10, 3, fur);
+  px(ctx, 3, 7, 8, 1, furDark);
+  px(ctx, 4, 7, 5, 1, furLight);
+  px(ctx, 4, 2, 3, 1, furLight);
+
+  // Head, snout and red eye (facing right).
+  px(ctx, 11, 3, 3, 3, fur);
+  px(ctx, 14, 4, 1, 2, fur);
+  px(ctx, 15, 5, 1, 1, pinkDark);
+  px(ctx, 13, 6, 2, 1, furLight);
+  px(ctx, 12, 4, 1, 1, eye);
+
+  // Ears.
+  px(ctx, 10, 1, 2, 2, pinkDark);
+  px(ctx, 10, 2, 1, 1, pink);
+  px(ctx, 13, 2, 1, 1, pinkDark);
+
+  // Paws.
+  px(ctx, 4, 8, 2, 1, paw);
+  px(ctx, 9, 8, 2, 1, paw);
+  px(ctx, 4, 9, 2, 1, furDark);
+  px(ctx, 9, 9, 2, 1, furDark);
+}
+
+function paintTavernFloor(ctx: CanvasRenderingContext2D): void {
+  const base = '#7a5535';
+  const seam = '#57391f';
+  const highlight = '#8d6541';
+
+  px(ctx, 0, 0, 16, 16, base);
+  // Horizontal planks: dark seam + light edge every 8 logical pixels.
+  px(ctx, 0, 0, 16, 1, seam);
+  px(ctx, 0, 1, 16, 1, highlight);
+  px(ctx, 0, 8, 16, 1, seam);
+  px(ctx, 0, 9, 16, 1, highlight);
+  // Short plank joints.
+  px(ctx, 5, 2, 1, 6, seam);
+  px(ctx, 11, 10, 1, 6, seam);
+  px(ctx, 12, 3, 1, 1, '#5f3f24');
+  px(ctx, 2, 12, 1, 1, '#5f3f24');
+}
+
+function paintTavernWall(ctx: CanvasRenderingContext2D): void {
+  // Timber top face.
+  px(ctx, 0, 0, 16, 7, '#8a5a36');
+  px(ctx, 0, 0, 16, 1, '#b07a48');
+  px(ctx, 5, 1, 1, 6, '#6a4226');
+  px(ctx, 11, 1, 1, 6, '#6a4226');
+
+  // Plaster front face with timber framing.
+  px(ctx, 0, 7, 16, 17, '#cdb68d');
+  px(ctx, 0, 7, 16, 2, '#4f3220');
+  px(ctx, 0, 9, 16, 1, '#b59d76');
+  px(ctx, 0, 10, 1, 11, '#5a3a22');
+  px(ctx, 7, 10, 2, 11, '#5a3a22');
+  px(ctx, 7, 10, 1, 11, '#7a5232');
+  px(ctx, 15, 10, 1, 11, '#5a3a22');
+  // Skirting board.
+  px(ctx, 0, 21, 16, 1, '#8a5d34');
+  px(ctx, 0, 22, 16, 1, '#6b4628');
+  px(ctx, 0, 23, 16, 1, '#3a2516');
+  // Plaster marks.
+  px(ctx, 3, 13, 2, 1, '#c0a77e');
+  px(ctx, 11, 16, 3, 1, '#c0a77e');
+  px(ctx, 3, 18, 1, 1, '#b59d76');
+}
+
+function paintKeeper(ctx: CanvasRenderingContext2D): void {
+  const skin = '#e6b58c';
+  const skinLight = '#f4cfa9';
+  const skinDark = '#c48f66';
+  const hair = '#5a3a22';
+  const tunic = '#7a4a2a';
+  const tunicDark = '#5b351d';
+  const tunicLight = '#96603a';
+  const apron = '#e8e0cf';
+  const apronShade = '#c9bfa9';
+  const pants = '#4a3d33';
+  const boots = '#2f2018';
+  const eye = '#1b1f2a';
+
+  // Trousers and boots.
+  px(ctx, 6, 17, 3, 4, pants);
+  px(ctx, 10, 17, 3, 4, pants);
+  px(ctx, 6, 17, 1, 4, tunicDark);
+  px(ctx, 10, 17, 1, 4, tunicDark);
+  px(ctx, 5, 20, 4, 3, boots);
+  px(ctx, 10, 20, 4, 3, boots);
+  px(ctx, 5, 23, 4, 1, '#1c120d');
+  px(ctx, 10, 23, 4, 1, '#1c120d');
+
+  // Torso: brown tunic with a light apron and a dark belt.
+  px(ctx, 6, 8, 8, 9, tunic);
+  px(ctx, 6, 8, 1, 9, tunicDark);
+  px(ctx, 13, 8, 1, 9, tunicDark);
+  px(ctx, 7, 9, 6, 1, tunicLight);
+  px(ctx, 7, 11, 5, 7, apron);
+  px(ctx, 12, 11, 1, 7, apronShade);
+  px(ctx, 9, 11, 1, 2, apronShade);
+  px(ctx, 6, 16, 8, 1, tunicDark);
+
+  // Sleeves and hands.
+  px(ctx, 4, 9, 2, 5, tunic);
+  px(ctx, 14, 9, 2, 5, tunic);
+  px(ctx, 5, 9, 1, 2, tunicLight);
+  px(ctx, 4, 14, 2, 2, skin);
+  px(ctx, 14, 14, 2, 2, skin);
+  px(ctx, 4, 16, 2, 1, skinDark);
+  px(ctx, 14, 16, 2, 1, skinDark);
+
+  // Head: bald top, hair on the sides, moustache.
+  px(ctx, 6, 2, 7, 6, skin);
+  px(ctx, 6, 2, 7, 1, skinLight);
+  px(ctx, 7, 3, 3, 1, skinLight);
+  px(ctx, 5, 3, 1, 4, hair);
+  px(ctx, 13, 3, 1, 4, hair);
+  px(ctx, 8, 4, 1, 1, eye);
+  px(ctx, 11, 4, 1, 1, eye);
+  px(ctx, 9, 5, 2, 1, skinDark); // nose
+  px(ctx, 8, 6, 4, 1, hair); // moustache
+  px(ctx, 7, 7, 5, 1, skinDark); // chin shading
+}
+
+function paintBarCounter(ctx: CanvasRenderingContext2D): void {
+  const wood = '#7a4a2a';
+  const woodDark = '#4f2f1a';
+  const woodLight = '#b07a48';
+
+  // Top surface with a bright edge.
+  px(ctx, 0, 0, 80, 1, '#d19a63');
+  px(ctx, 0, 1, 80, 4, woodLight);
+  px(ctx, 0, 5, 80, 1, '#5c3a22');
+
+  // Front panels with vertical separators.
+  px(ctx, 0, 6, 80, 11, wood);
+  px(ctx, 0, 6, 80, 1, '#8f5c35');
+  for (let x = 0; x <= 78; x += 13) {
+    px(ctx, x, 7, 1, 9, woodDark);
+    px(ctx, x + 1, 7, 1, 9, '#8f5c35');
+  }
+
+  // Plinth and shadow at the floor.
+  px(ctx, 0, 16, 80, 1, '#3f2616');
+  px(ctx, 0, 17, 80, 1, '#2e1c10');
+}
+
+function paintDoorClosed(ctx: CanvasRenderingContext2D): void {
+  const outline = '#241509';
+  const wood = '#6a4526';
+  const woodLight = '#8a5d35';
+  const woodDark = '#4b2f1a';
+  const iron = '#3a3f4a';
+  const ironLight = '#8e99aa';
+
+  px(ctx, 0, 0, 16, 20, outline);
+  px(ctx, 1, 1, 14, 18, wood);
+  // Planks.
+  px(ctx, 5, 1, 1, 18, woodDark);
+  px(ctx, 10, 1, 1, 18, woodDark);
+  px(ctx, 2, 1, 1, 18, woodLight);
+  px(ctx, 6, 1, 1, 18, woodLight);
+  px(ctx, 11, 1, 1, 18, woodLight);
+  // Iron bands.
+  px(ctx, 1, 4, 14, 2, iron);
+  px(ctx, 1, 14, 14, 2, iron);
+  px(ctx, 2, 4, 2, 1, ironLight);
+  px(ctx, 8, 4, 2, 1, ironLight);
+  px(ctx, 12, 14, 2, 1, ironLight);
+  px(ctx, 4, 14, 2, 1, ironLight);
+  // Ring handle.
+  px(ctx, 11, 9, 2, 2, '#f0c04a');
+  px(ctx, 11, 9, 1, 1, '#ffe08a');
+  // Threshold.
+  px(ctx, 0, 19, 16, 1, '#1a120c');
+}
+
+function paintDoorOpen(ctx: CanvasRenderingContext2D): void {
+  px(ctx, 0, 0, 16, 20, '#241509');
+  px(ctx, 1, 1, 14, 18, '#3b2414');
+  // Dark doorway with a hint of descending steps.
+  px(ctx, 2, 2, 12, 17, '#07090d');
+  px(ctx, 3, 13, 10, 1, '#2c3547');
+  px(ctx, 2, 14, 12, 3, '#1a202c');
+  px(ctx, 2, 17, 12, 2, '#262e3d');
+  // Door leaf pushed open against the left jamb.
+  px(ctx, 2, 2, 2, 17, '#6a4526');
+  px(ctx, 2, 2, 1, 17, '#8a5d35');
+  px(ctx, 4, 4, 1, 2, '#3a3f4a');
+  px(ctx, 4, 13, 1, 2, '#3a3f4a');
+  // Threshold.
+  px(ctx, 0, 19, 16, 1, '#1a120c');
+}
+
+function paintStairsUp(ctx: CanvasRenderingContext2D): void {
+  px(ctx, 0, 0, 16, 20, '#241509');
+  px(ctx, 1, 1, 14, 18, '#3b4252');
+
+  // Steps rising into the wall, brighter towards the top.
+  px(ctx, 2, 2, 12, 3, '#b7c3d6');
+  px(ctx, 2, 5, 12, 1, '#55637c');
+  px(ctx, 2, 6, 12, 3, '#9aa8bd');
+  px(ctx, 2, 9, 12, 1, '#55637c');
+  px(ctx, 2, 10, 12, 3, '#7f8ea6');
+  px(ctx, 2, 13, 12, 1, '#4c5a72');
+  px(ctx, 2, 14, 12, 3, '#66758e');
+  px(ctx, 2, 17, 12, 2, '#4c5a72');
+
+  // Side rails.
+  px(ctx, 1, 1, 1, 18, '#8a5d35');
+  px(ctx, 14, 1, 1, 18, '#5a3a22');
+
+  // Up arrow hint on the top step.
+  px(ctx, 7, 2, 2, 1, '#f0c04a');
+  px(ctx, 6, 3, 4, 1, '#f0c04a');
+  px(ctx, 7, 4, 2, 1, '#f0c04a');
+}
+
+function paintKeyIcon(ctx: CanvasRenderingContext2D): void {
+  const gold = '#f0c04a';
+  const goldLight = '#ffe08a';
+  const goldDark = '#a87a24';
+
+  // Ring with a hole.
+  px(ctx, 1, 2, 4, 1, gold);
+  px(ctx, 1, 5, 4, 1, gold);
+  px(ctx, 1, 3, 1, 2, gold);
+  px(ctx, 4, 3, 1, 2, gold);
+  px(ctx, 2, 3, 2, 2, '#0b0e14');
+  px(ctx, 1, 2, 2, 1, goldLight);
+  // Shaft and teeth.
+  px(ctx, 5, 3, 6, 2, gold);
+  px(ctx, 5, 3, 6, 1, goldLight);
+  px(ctx, 10, 5, 1, 2, gold);
+  px(ctx, 8, 5, 1, 1, gold);
+  px(ctx, 4, 4, 1, 1, goldDark);
+}
+
+function paintMugIcon(ctx: CanvasRenderingContext2D): void {
+  const glass = '#c7d0dc';
+  const glassDark = '#8e99aa';
+  const beer = '#e8a52c';
+  const beerLight = '#ffd166';
+  const foam = '#fff3d6';
+  const foamShade = '#e6d3ad';
+
+  // Handle.
+  px(ctx, 8, 4, 1, 4, glassDark);
+  px(ctx, 9, 5, 1, 2, glass);
+  // Glass body and foam head.
+  px(ctx, 1, 2, 7, 8, glass);
+  px(ctx, 0, 1, 3, 1, foam);
+  px(ctx, 5, 1, 3, 1, foam);
+  px(ctx, 1, 2, 7, 1, foam);
+  px(ctx, 2, 3, 6, 1, foamShade);
+  // Beer with a highlight.
+  px(ctx, 2, 4, 5, 5, beer);
+  px(ctx, 2, 4, 1, 5, beerLight);
+  px(ctx, 4, 5, 1, 3, '#f6c453');
+  // Base.
+  px(ctx, 1, 9, 7, 1, glassDark);
 }
 
 function paintSlash(ctx: CanvasRenderingContext2D): void {
@@ -240,8 +509,17 @@ function paintSlash(ctx: CanvasRenderingContext2D): void {
 export function createPlaceholderTextures(scene: Phaser.Scene): void {
   defineTexture(scene, TEXTURES.floor, 16, 16, paintFloor);
   defineTexture(scene, TEXTURES.wall, 16, 24, paintWall);
+  defineTexture(scene, TEXTURES.tavernFloor, 16, 16, paintTavernFloor);
+  defineTexture(scene, TEXTURES.tavernWall, 16, 24, paintTavernWall);
   defineTexture(scene, TEXTURES.shadow, 16, 6, paintShadow);
   defineTexture(scene, TEXTURES.knight, 18, 24, paintKnight);
-  defineTexture(scene, TEXTURES.slime, 12, 9, paintSlime);
+  defineTexture(scene, TEXTURES.rat, 16, 10, paintRat);
+  defineTexture(scene, TEXTURES.keeper, 18, 24, paintKeeper);
+  defineTexture(scene, TEXTURES.barCounter, 80, 18, paintBarCounter);
+  defineTexture(scene, TEXTURES.doorClosed, 16, 20, paintDoorClosed);
+  defineTexture(scene, TEXTURES.doorOpen, 16, 20, paintDoorOpen);
+  defineTexture(scene, TEXTURES.stairsUp, 16, 20, paintStairsUp);
   defineTexture(scene, TEXTURES.slash, 48, 48, paintSlash);
+  defineTexture(scene, TEXTURES.keyIcon, 12, 8, paintKeyIcon);
+  defineTexture(scene, TEXTURES.mugIcon, 10, 10, paintMugIcon);
 }

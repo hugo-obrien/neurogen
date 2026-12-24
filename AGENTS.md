@@ -53,13 +53,13 @@ npm.cmd run check          # typecheck + lint + test + build — обязате�
 
 ```
 src/main.ts                 вход: стили + createGame('game')
-src/game/constants.ts       все настройки и раскладка комнаты
+src/game/constants.ts       все настройки, раскладка комнаты, TAVERN/BASEMENT, KNIGHT/RAT
 src/game/createGame.ts      конфиг Phaser
-src/game/scenes/            сцены (сейчас ArenaScene — стартовая арена)
-src/game/entities/          Knight, Slime (спрайты с физикой)
-src/game/systems/           чистая логика без Phaser (combat.ts + тесты)
+src/game/scenes/GameScene.ts  сцена игры: экраны «таверна» и «подвал», квест, бой, HUD
+src/game/entities/          Knight, Rat (спрайты с физикой и хпбарами)
+src/game/systems/           чистая логика без Phaser (combat.ts, health.ts, quest.ts + тесты)
 src/game/art/placeholders.ts процедурные плейсхолдер-текстуры
-src/game/ui/strings.ts      все тексты интерфейса
+src/game/ui/                DialogueBox.ts, HealthBar.ts, strings.ts (все тексты)
 public/assets/              ассеты (vendor/kenney-tiny-dungeon — CC0)
 docs/                       вся проектная и агентская документация
 ```
