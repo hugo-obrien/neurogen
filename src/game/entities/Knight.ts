@@ -27,6 +27,8 @@ export class Knight extends Phaser.Physics.Arcade.Sprite {
     this.body.setSize(KNIGHT.bodyWidth, KNIGHT.bodyHeight);
     this.body.setOffset(KNIGHT.bodyOffsetX, KNIGHT.bodyOffsetY);
     this.setCollideWorldBounds(true);
+    // Rats bump into the knight and bite him instead of shoving him across the room.
+    this.body.pushable = false;
 
     this.shadowSprite = scene.add.image(x, y, TEXTURES.shadow).setAlpha(0.35);
     this.hpBar = new HealthBar(scene, x, y - KNIGHT.hpBarOffsetY, {

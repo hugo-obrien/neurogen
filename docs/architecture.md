@@ -115,7 +115,7 @@ docs/                         проектная и агентская доку�
   3. Включает/выключает тело `counterZone` в зависимости от локации.
   4. `knight.body.reset(spawn.x, spawn.y)`, скорость 0, сброс tint и таймера неуязвимости, `syncVisuals()`.
   5. `buildTavern()` — стойка (`bar-counter`, `origin (0.5, 1)`, `depth = нижняя граница стойки`), тавернщик (`keeper`, `origin (0.5, 20/24)`, `depth = y`), маркер (`!`/`?`, `depth = toast`, покачивание твином), дверь (`door-closed` или `door-open` при `doorOpened`, `origin (0.5, 1)`, `depth = y + 4`, то есть поверх стены нижнего ряда), `refreshKeeperMarker()`.
-  6. `buildBasement()` — лестница (`stairs-up`, `depth = y + 4`), затем `ratsLeft` крыс в точках `BASEMENT.ratSpawns` с коллайдерами «крыса–рыцарь», overlap «рыцарь–крыса» → `handleContact`, коллайдерами «крыса–крыса».
+  6. `buildBasement()` — лестница (`stairs-up`, `depth = y + 4`), затем `ratsLeft` крыс в точках `BASEMENT.ratSpawns` с коллайдерами «крыса–рыцарь» (колбэк → `handleContact`, иначе отдельный overlap не срабатывает после расталкивания тел) и коллайдерами «крыса–крыса».
   7. `refreshHud()`.
 - `transitionTo(destination)`: `transitioning = true`, скрыть промпт, обнулить скорость, `camera.fadeOut(160)`; по событию `FADE_OUT_COMPLETE` — `buildLocation(destination, spawn)`, `camera.fadeIn(180)`, `transitioning = false`. Точка появления: подвал — `BASEMENT.spawnFromTavern` (616, 547), таверна — `TAVERN.spawnFromBasement` (та же точка у двери).
 - Переход в подвал возможен только через дверь с ключом; обратно — через лестницу в любой момент.
@@ -134,7 +134,7 @@ docs/                         проектная и агентская доку�
 - `tryAttack()`: проверка кулдауна → `spawnSlashEffect()` → для каждой живой крысы `isInMeleeArc(...)` → `rat.takeHit(34, knight.x, knight.y, now)`.
 - `takeHit`: уменьшение HP и обновление хпбара, оглушение 160 мс, отбрасывание 240 px/с, белая вспышка (`setTintFill`, снятие через 70 мс), при HP ≤ 0 — `die()`.
 - `die()`: `alive = false`, `body.enable = false`, тень удаляется, хпбар плавно гаснет (120 мс) и уничтожается, вызывается `onDeath` → `handleRatDied`, твин «сплющивания» и `destroy()`.
-- `handleContact(rat)` (overlap): игнор при `isOver`, `transitioning`, мёртвой крысе или активных i-frames; `knight.takeDamage(15)`, `invulnerableUntil = now + 750`, красная вспышка на 140 мс, тряска камеры, `refreshHud()`; при HP ≤ 0 — `showDefeat()`.
+- `handleContact(rat)` (колбэк коллайдера «крыса–рыцарь»): игнор при `isOver`, `transitioning`, мёртвой крысе или активных i-frames; `knight.takeDamage(15)`, `invulnerableUntil = now + 750`, красная вспышка на 140 мс, тряска камеры, `refreshHud()`; при HP ≤ 0 — `showDefeat()`. У рыцаря `body.pushable = false`, поэтому крысы упираются в него и кусают на месте, а не толкают по комнате.
 
 ### 3.8. Поражение и рестарт
 

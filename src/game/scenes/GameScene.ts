@@ -401,9 +401,10 @@ export class GameScene extends Phaser.Scene {
     for (let i = 0; i < this.ratsLeft; i++) {
       const spawn = BASEMENT.ratSpawns[i % BASEMENT.ratSpawns.length];
       const rat = new Rat(this, spawn.x, spawn.y, (dead) => this.handleRatDied(dead));
-      this.ratColliders.push(this.physics.add.collider(rat, this.knight));
+      // Contact damage runs from the collider callback: a separate overlap never fires
+      // once the collider has pushed the touching bodies apart.
       this.ratColliders.push(
-        this.physics.add.overlap(this.knight, rat, () => this.handleContact(rat)),
+        this.physics.add.collider(rat, this.knight, () => this.handleContact(rat)),
       );
       this.rats.push(rat);
     }
