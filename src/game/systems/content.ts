@@ -1,6 +1,6 @@
 import { CHARACTER_IDS, ROOM, type CharacterId } from '../constants';
 import {
-  ART_KEYS,
+  KENNEY_ART_KEYS,
   FLOOR_ROLES,
   WALL_ROLES,
   type ArtContent,
@@ -223,7 +223,7 @@ function parseArtSpec(value: unknown, path: string): ArtSpec {
 function parseArt(value: unknown): ArtContent {
   const obj = record(value, 'art');
   const art = {} as ArtContent;
-  for (const key of ART_KEYS) {
+  for (const key of KENNEY_ART_KEYS) {
     art[key] = parseArtSpec(obj[key], `art.${key}`);
   }
   return art;

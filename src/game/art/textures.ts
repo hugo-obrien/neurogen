@@ -2,9 +2,10 @@ import type Phaser from 'phaser';
 import { PIXEL_SCALE } from '../constants';
 
 /**
- * Texture keys used by the game. The 15 CC0 role textures are built at load time
+ * Texture keys used by the game. The 14 CC0 role textures are built at load time
  * from the Kenney Tiny Dungeon tilesheet using the mapping in `content/game.json`;
- * the shadow, slash effect and HUD icons are small own-art canvases created here.
+ * the fireball tile and the shadow, slash effect and HUD icons are own-art
+ * canvases drawn in code.
  */
 export const TEXTURES = {
   floor: 'floor',

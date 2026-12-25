@@ -122,7 +122,6 @@
     "wizard": { "tile": { "col": 0, "row": 7 } },
     "keeper": { "tile": { "col": 2, "row": 7 } },
     "rat": { "tile": { "col": 3, "row": 10 } },
-    "fireball": { "tile": { "col": 5, "row": 2 } },
     "bar-counter": { "tile": { "col": 3, "row": 6 } },
     "door-closed": { "tile": { "col": 10, "row": 3 } },
     "door-open": { "tile": { "col": 10, "row": 2 } },

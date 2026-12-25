@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ART_KEYS, DEFAULT_CONTENT, type GameContent } from '../content';
+import { DEFAULT_CONTENT, KENNEY_ART_KEYS, ROLE_KEYS, type GameContent } from '../content';
 import { parseContent } from './content';
 
 function cloneContent(): GameContent {
@@ -43,15 +43,19 @@ describe('shipped game.json', () => {
     });
   });
 
-  it('maps all 15 art roles to tiles inside the 12x11 Kenney sheet', () => {
-    expect(ART_KEYS).toHaveLength(15);
-    for (const key of ART_KEYS) {
+  it('maps all 14 Kenney art roles to tiles inside the 12x11 sheet and keeps fireball own-art', () => {
+    expect(ROLE_KEYS).toHaveLength(15);
+    expect(KENNEY_ART_KEYS).toHaveLength(14);
+    expect(ROLE_KEYS).toContain('fireball');
+    expect(KENNEY_ART_KEYS).not.toContain('fireball');
+    for (const key of KENNEY_ART_KEYS) {
       const { tile } = DEFAULT_CONTENT.art[key];
       expect(tile.col).toBeGreaterThanOrEqual(0);
       expect(tile.col).toBeLessThan(12);
       expect(tile.row).toBeGreaterThanOrEqual(0);
       expect(tile.row).toBeLessThan(11);
     }
+    expect('fireball' in DEFAULT_CONTENT.art).toBe(false);
     expect(DEFAULT_CONTENT.art['tavern-wall'].tint).toBe('#c48b56');
   });
 

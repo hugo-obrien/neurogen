@@ -111,8 +111,8 @@ export interface ArtSpec {
   tintAlpha?: number;
 }
 
-/** Texture keys of the sprites built from the Kenney Tiny Dungeon tilesheet. */
-export const ART_KEYS = [
+/** All sprite role keys in showcase order (14 Kenney tiles + 1 own-art fireball). */
+export const ROLE_KEYS = [
   'floor',
   'wall',
   'tavern-floor',
@@ -130,8 +130,19 @@ export const ART_KEYS = [
   'stairs-up',
 ] as const;
 
-export type ArtKey = (typeof ART_KEYS)[number];
-export type ArtContent = Record<ArtKey, ArtSpec>;
+export type ArtKey = (typeof ROLE_KEYS)[number];
+
+/** Role painted in code (`art/fireballArt.ts`) instead of coming from the Kenney sheet. */
+export type OwnArtKey = 'fireball';
+
+export type KenneyArtKey = Exclude<ArtKey, OwnArtKey>;
+
+/** Roles mapped to Kenney tiles in `content.art`. */
+export const KENNEY_ART_KEYS: readonly KenneyArtKey[] = ROLE_KEYS.filter(
+  (key): key is KenneyArtKey => key !== 'fireball',
+);
+
+export type ArtContent = Record<KenneyArtKey, ArtSpec>;
 
 export const FLOOR_ROLES = ['floor', 'tavern-floor'] as const;
 export type FloorRole = (typeof FLOOR_ROLES)[number];

@@ -1,4 +1,4 @@
-import { ART_KEYS, FLOOR_ROLES, WALL_ROLES } from '../game/content';
+import { ROLE_KEYS, FLOOR_ROLES, WALL_ROLES } from '../game/content';
 import { CHARACTER_IDS, type CharacterId } from '../game/constants';
 import { parseContent } from '../game/systems/content';
 import { characterStats } from '../game/systems/characters';
@@ -16,8 +16,8 @@ export function buildArtPanel(ctx: EditorContext): HTMLElement {
   wrap.appendChild(section(EDITOR.art.rolesTitle));
 
   const list = el('div', 'role-list');
-  for (const role of ART_KEYS) {
-    const spec = ctx.draft.art[role];
+  for (const role of ROLE_KEYS) {
+    const spec = role === 'fireball' ? null : ctx.draft.art[role];
     const selected = role === ctx.state.artRole;
     const item = button(
       '',
@@ -35,13 +35,22 @@ export function buildArtPanel(ctx: EditorContext): HTMLElement {
     item.append(
       thumb,
       el('span', 'role-name', EDITOR.art.roleLabels[role]),
-      el('span', 'role-coords', `r${spec.tile.row}c${spec.tile.col}`),
+      el(
+        'span',
+        'role-coords',
+        spec ? `r${spec.tile.row}c${spec.tile.col}` : EDITOR.art.ownArtBadge,
+      ),
     );
     list.appendChild(item);
   }
   wrap.appendChild(list);
 
   const role = ctx.state.artRole;
+  if (role === 'fireball') {
+    wrap.appendChild(section(EDITOR.art.ownArtTitle));
+    wrap.appendChild(el('div', 'hint', EDITOR.art.ownArtHint));
+    return wrap;
+  }
   const spec = ctx.draft.art[role];
   wrap.appendChild(section(EDITOR.art.pickerTitle));
   const grid = el('div', 'tile-grid');

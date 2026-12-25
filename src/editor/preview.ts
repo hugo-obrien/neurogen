@@ -1,6 +1,7 @@
+import { buildFireballCanvas } from '../game/art/fireballArt';
 import { ART_RULES, buildRoleCanvas } from '../game/art/tileArt';
 import {
-  ART_KEYS,
+  ROLE_KEYS,
   type ArtContent,
   type ArtKey,
   type BasementRoomDef,
@@ -14,12 +15,18 @@ import type { EditorContext, RoomKey } from './context';
 
 const roleCaches = new WeakMap<HTMLImageElement, Map<string, HTMLCanvasElement>>();
 const tintCaches = new WeakMap<HTMLCanvasElement, Map<string, HTMLCanvasElement>>();
+let fireballCanvas: HTMLCanvasElement | null = null;
 
 export function roleCanvas(
   sheet: HTMLImageElement,
   art: ArtContent,
   role: ArtKey,
 ): HTMLCanvasElement {
+  if (role === 'fireball') {
+    fireballCanvas ??= buildFireballCanvas();
+    return fireballCanvas;
+  }
+
   let cache = roleCaches.get(sheet);
   if (!cache) {
     cache = new Map();
@@ -289,7 +296,7 @@ function drawShowcase(canvas: HTMLCanvasElement, ctx: EditorContext): void {
   c.fillRect(0, 0, VIEW.width, VIEW.height);
 
   const { draft, sheet, state } = ctx;
-  ART_KEYS.forEach((role, index) => {
+  ROLE_KEYS.forEach((role, index) => {
     const col = index % SHOWCASE.cols;
     const row = Math.floor(index / SHOWCASE.cols);
     const cx = SHOWCASE.startX + col * SHOWCASE.colWidth;
@@ -308,8 +315,10 @@ function drawShowcase(canvas: HTMLCanvasElement, ctx: EditorContext): void {
       );
     }
     c.drawImage(image, Math.round(cx - image.width / 2), Math.round(cy - image.height / 2));
-    const spec = draft.art[role];
-    const title = `${EDITOR.art.roleLabels[role]} · r${spec.tile.row}c${spec.tile.col}`;
+    const spec = role === 'fireball' ? null : draft.art[role];
+    const title = spec
+      ? `${EDITOR.art.roleLabels[role]} · r${spec.tile.row}c${spec.tile.col}`
+      : `${EDITOR.art.roleLabels[role]} · ${EDITOR.art.ownArtBadge}`;
     c.font = 'bold 16px "Trebuchet MS", "Segoe UI", sans-serif';
     c.textAlign = 'center';
     c.textBaseline = 'middle';
@@ -321,7 +330,7 @@ function drawShowcase(canvas: HTMLCanvasElement, ctx: EditorContext): void {
 
 /** Returns the role whose showcase cell contains the world point. */
 export function hitTestShowcase(x: number, y: number): ArtKey | null {
-  for (let index = 0; index < ART_KEYS.length; index++) {
+  for (let index = 0; index < ROLE_KEYS.length; index++) {
     const cx = SHOWCASE.startX + (index % SHOWCASE.cols) * SHOWCASE.colWidth;
     const cy = SHOWCASE.startY + Math.floor(index / SHOWCASE.cols) * SHOWCASE.rowHeight;
     if (
@@ -330,7 +339,7 @@ export function hitTestShowcase(x: number, y: number): ArtKey | null {
       y >= cy - SHOWCASE.cellTop &&
       y <= cy + SHOWCASE.cellBottom
     ) {
-      return ART_KEYS[index];
+      return ROLE_KEYS[index];
     }
   }
   return null;

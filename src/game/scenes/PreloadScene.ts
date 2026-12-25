@@ -6,8 +6,8 @@ import { SFX, SFX_BASE } from '../sfx';
 
 /**
  * First scene: loads the CC0 tilesheet and jsfxr sound effects once, builds the
- * role textures from `content/game.json`, creates the own-art effect textures
- * and hands over to the hero select screen.
+ * Kenney role textures from `content/game.json` plus the own-art fireball tile,
+ * creates the own-art effect textures and hands over to the hero select screen.
  */
 export class PreloadScene extends Phaser.Scene {
   constructor() {

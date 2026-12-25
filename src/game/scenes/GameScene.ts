@@ -694,7 +694,10 @@ export class GameScene extends Phaser.Scene {
     const fireball = this.content.balance.fireball;
     const x = this.knight.x + this.facing.x * fireball.spawnOffset;
     const y = this.knight.y - fireball.chestOffset + this.facing.y * fireball.spawnOffset;
-    const sprite = this.add.image(x, y, TEXTURES.fireball).setDepth(y);
+    const sprite = this.add
+      .image(x, y, TEXTURES.fireball)
+      .setRotation(Math.atan2(this.facing.y, this.facing.x))
+      .setDepth(y);
 
     this.fireballs.push({
       sprite,

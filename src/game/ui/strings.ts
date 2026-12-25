@@ -66,6 +66,10 @@ export const EDITOR = {
     tintEnable: 'Тонировать',
     tintColor: 'Цвет',
     tintAlpha: 'Прозрачность',
+    ownArtBadge: 'свой',
+    ownArtTitle: 'Собственный спрайт',
+    ownArtHint:
+      'Фаербол нарисован кодом (src/game/art/fireballArt.ts) в палитре игры, а не взят из тайлшита Kenney: выбор тайла и тонирование к нему не применяются. Спрайт поворачивается по направлению полёта.',
     roleLabels: {
       floor: 'Пол подвала',
       wall: 'Стена подвала',
