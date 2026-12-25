@@ -83,7 +83,8 @@
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
-  padding: 10px 14px;
+  overflow-x: hidden;
+  padding: 10px 8px;
 }
 
 #editor-root .panel {
@@ -92,14 +93,37 @@
   gap: 8px;
 }
 
-#editor-root .sheet-row {
-  position: sticky;
-  top: -10px;
-  z-index: 2;
-  margin: -10px 0 0;
-  padding: 10px 0 6px;
-  background: #10141f;
-  border-bottom: 1px solid #222b3d;
+#editor-root .sheet-accordion {
+  border: 1px solid #222b3d;
+  border-radius: 4px;
+  background: #131927;
+  padding: 6px 4px;
+}
+
+#editor-root .sheet-accordion > summary {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  color: #ffd166;
+}
+
+#editor-root .sheet-accordion[open] > summary {
+  margin-bottom: 8px;
+}
+
+#editor-root .sheet-current {
+  font-size: 11px;
+  font-weight: 400;
+  color: #141821;
+  background: #f0c04a;
+  border-radius: 3px;
+  padding: 1px 5px;
+}
+
+#editor-root .sheet-accordion .hint {
+  margin-bottom: 6px;
 }
 
 #editor-root .section-title {

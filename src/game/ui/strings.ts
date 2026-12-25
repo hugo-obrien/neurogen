@@ -61,18 +61,16 @@ export const EDITOR = {
   },
   art: {
     rolesTitle: 'Роли и спрайты',
-    sheetLabel: 'Тайлшит',
     sheetKenney: 'Kenney Tiny Dungeon (12×11)',
     sheetOwn: 'Свой own-tiles.png (4×4)',
-    pickerTitleKenney: 'Тайл Kenney Tiny Dungeon (12×11)',
-    pickerTitleOwn: 'Свой тайлшит own-tiles.png (4×4)',
+    sheetCurrent: 'выбран',
     tintTitle: 'Тонирование',
     tintEnable: 'Тонировать',
     tintColor: 'Цвет',
     tintAlpha: 'Прозрачность',
     ownArtBadge: 'свой',
     ownArtHint:
-      'Выбран отдельный тайлшит public/assets/art/own-tiles.png (4×4 ячейки 16×16): r0c0 — фаербол, остальные ячейки прозрачные для будущих собственных тайлов. В поле «Тайлшит» можно переключить роль на Kenney Tiny Dungeon или обратно. В игре спрайт фаербола поворачивается по направлению полёта.',
+      'Свой тайлшит public/assets/art/own-tiles.png: 4×4 ячейки 16×16, r0c0 — фаербол, остальные ячейки прозрачные для будущих собственных тайлов. Кликните тайл, чтобы роль брала спрайт из этого листа; оба листа можно держать раскрытыми одновременно.',
     roleLabels: {
       floor: 'Пол подвала',
       wall: 'Стена подвала',

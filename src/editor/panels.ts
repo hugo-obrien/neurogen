@@ -1,5 +1,5 @@
 import { SHEETS } from '../game/art/tileArt';
-import { ROLE_KEYS, FLOOR_ROLES, WALL_ROLES, type ArtSheet } from '../game/content';
+import { ART_SHEETS, ROLE_KEYS, FLOOR_ROLES, WALL_ROLES } from '../game/content';
 import { CHARACTER_IDS, type CharacterId } from '../game/constants';
 import { parseContent } from '../game/systems/content';
 import { characterStats } from '../game/systems/characters';
@@ -18,31 +18,6 @@ export function buildArtPanel(ctx: EditorContext): HTMLElement {
 
   const role = ctx.state.artRole;
   const spec = ctx.draft.art[role];
-  const sheetId = spec.sheet;
-  const sheet = SHEETS[sheetId];
-  const sheetImage = ctx.sheets[sheetId];
-  const sheetOptions: { value: ArtSheet; label: string }[] = [
-    { value: 'kenney', label: EDITOR.art.sheetKenney },
-    { value: 'own', label: EDITOR.art.sheetOwn },
-  ];
-  const sheetSelect = selectEl(
-    sheetOptions,
-    sheetId,
-    (value) => {
-      spec.sheet = value;
-      const next = SHEETS[value];
-      if (spec.tile.col >= next.cols || spec.tile.row >= next.rows) {
-        spec.tile = { col: 0, row: 0 };
-      }
-      ctx.rerender();
-    },
-    'art-sheet',
-  );
-  const sheetRow = el('div', 'sheet-row');
-  sheetRow.appendChild(
-    row(`${EDITOR.art.sheetLabel}: ${EDITOR.art.roleLabels[role]}`, sheetSelect),
-  );
-  wrap.appendChild(sheetRow);
 
   const list = el('div', 'role-list');
   for (const itemRole of ROLE_KEYS) {
@@ -75,41 +50,59 @@ export function buildArtPanel(ctx: EditorContext): HTMLElement {
   }
   wrap.appendChild(list);
 
-  wrap.appendChild(
-    section(sheetId === 'own' ? EDITOR.art.pickerTitleOwn : EDITOR.art.pickerTitleKenney),
-  );
-  if (sheetId === 'own') wrap.appendChild(el('div', 'hint', EDITOR.art.ownArtHint));
-
-  const grid = el('div', 'tile-grid');
-  grid.style.gridTemplateColumns = `repeat(${sheet.cols}, 32px)`;
-  for (let rowIndex = 0; rowIndex < sheet.rows; rowIndex++) {
-    for (let colIndex = 0; colIndex < sheet.cols; colIndex++) {
-      const selected = spec.tile.col === colIndex && spec.tile.row === rowIndex;
-      const tile = button(
-        '',
-        () => {
-          spec.tile = { col: colIndex, row: rowIndex };
-          ctx.rerender();
-        },
-        {
-          className: `tile-btn${selected ? ' active' : ''}`,
-          testId: `tile-r${rowIndex}c${colIndex}`,
-          title: `r${rowIndex}c${colIndex}`,
-        },
-      );
-      const canvas = el('canvas');
-      canvas.width = 32;
-      canvas.height = 32;
-      const c = canvas.getContext('2d');
-      if (c) {
-        c.imageSmoothingEnabled = false;
-        c.drawImage(sheetImage, colIndex * 16, rowIndex * 16, 16, 16, 0, 0, 32, 32);
-      }
-      tile.appendChild(canvas);
-      grid.appendChild(tile);
+  for (const sheetId of ART_SHEETS) {
+    const sheet = SHEETS[sheetId];
+    const sheetImage = ctx.sheets[sheetId];
+    const details = el('details', 'sheet-accordion') as HTMLDetailsElement;
+    details.dataset.testid = `sheet-${sheetId}`;
+    details.open = ctx.state.artSheetsOpen[sheetId];
+    const summary = el('summary');
+    summary.appendChild(
+      el('span', undefined, sheetId === 'own' ? EDITOR.art.sheetOwn : EDITOR.art.sheetKenney),
+    );
+    if (spec.sheet === sheetId) {
+      summary.appendChild(el('span', 'sheet-current', EDITOR.art.sheetCurrent));
     }
+    details.appendChild(summary);
+    details.addEventListener('toggle', () => {
+      ctx.state.artSheetsOpen[sheetId] = details.open;
+    });
+    if (sheetId === 'own') details.appendChild(el('div', 'hint', EDITOR.art.ownArtHint));
+
+    const grid = el('div', 'tile-grid');
+    grid.style.gridTemplateColumns = `repeat(${sheet.cols}, 32px)`;
+    for (let rowIndex = 0; rowIndex < sheet.rows; rowIndex++) {
+      for (let colIndex = 0; colIndex < sheet.cols; colIndex++) {
+        const selected =
+          spec.sheet === sheetId && spec.tile.col === colIndex && spec.tile.row === rowIndex;
+        const tile = button(
+          '',
+          () => {
+            spec.sheet = sheetId;
+            spec.tile = { col: colIndex, row: rowIndex };
+            ctx.rerender();
+          },
+          {
+            className: `tile-btn${selected ? ' active' : ''}`,
+            testId: `tile-${sheetId}-r${rowIndex}c${colIndex}`,
+            title: `r${rowIndex}c${colIndex}`,
+          },
+        );
+        const canvas = el('canvas');
+        canvas.width = 32;
+        canvas.height = 32;
+        const c = canvas.getContext('2d');
+        if (c) {
+          c.imageSmoothingEnabled = false;
+          c.drawImage(sheetImage, colIndex * 16, rowIndex * 16, 16, 16, 0, 0, 32, 32);
+        }
+        tile.appendChild(canvas);
+        grid.appendChild(tile);
+      }
+    }
+    details.appendChild(grid);
+    wrap.appendChild(details);
   }
-  wrap.appendChild(grid);
 
   wrap.appendChild(section(EDITOR.art.tintTitle));
   const enabled = el('input');

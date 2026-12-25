@@ -67,6 +67,7 @@ export async function startEditor(onPlay: () => void): Promise<void> {
     artRole: 'knight',
     roomTool: 'floor',
     hoverRole: null,
+    artSheetsOpen: { kenney: true, own: true },
   };
 
   const saveDraft = (): void => {

@@ -24,6 +24,8 @@ export interface EditorState {
   roomTool: RoomTool;
   /** Role under the pointer on the sprites showcase (hover highlight). */
   hoverRole: ArtKey | null;
+  /** Which tilesheet accordions are expanded in the Sprites tab (they toggle independently). */
+  artSheetsOpen: Record<ArtSheet, boolean>;
 }
 
 export interface EditorContext {
