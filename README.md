@@ -60,8 +60,7 @@ npm.cmd run dev        # http://localhost:5173
   - **Подвал:** лестница наверх (выход в любой момент), три крысы, после убийства всех — надпись «Квест выполнен».
 - Игровая петля: взять квест и ключ → открыть дверь → убить крыс → вернуться → забрать кружку эля (появляется в HUD). Подробности — `docs/game-design.md`.
 - Бой по сектору для ближних героев и огненный шар для мага, HUD (здоровье, предметы, локация, цель), мировые хпбары над героем и крысами (зелёный → жёлтый → красный), экран поражения, рестарт по `R` тем же героем и выбор героя заново по `Esc`.
-- Плейсхолдер-графика рисуется кодом (`src/game/art/placeholders.ts`), чтобы игра работала без бинарных ассетов.
-- Вендорен CC0-пак **Kenney Tiny Dungeon** (`public/assets/vendor/kenney-tiny-dungeon/`) — основа для следующего шага с настоящими спрайтами.
+- Графика CC0 (Kenney Tiny Dungeon) в `public/assets/art/` и 4 звуковых эффекта `jsfxr` в `public/assets/sfx/`; загрузка в `PreloadScene` (ключи `TEXTURES` и `SFX`), собственные эффекты (тень, дуга удара, иконки HUD) — кодом в `src/game/art/textures.ts`. CC0-спрайты перегенерируются `node tools/art/derive.mjs`, звуки — `node tools/sfx/generate.mjs`.
 - Документация для людей и агентов: см. `docs/index.md`.
 
 ## Документация
@@ -91,4 +90,4 @@ docs/                проектная и агентская документа
 
 - Код игры — **проприетарная лицензия** (все права защищены): © 2026 Hugo O'Brien, студия Vain Labor. Условия — в [`LICENSE`](LICENSE); см. [`docs/decisions/0005-proprietary-license.md`](docs/decisions/0005-proprietary-license.md).
 - Сторонние компоненты и их лицензии — [`public/THIRD-PARTY-NOTICES.txt`](public/THIRD-PARTY-NOTICES.txt) (копируется в `dist/` при сборке): Phaser 3.90.0 — MIT, звуки из `jsfxr` — public domain, инструменты разработки в сборку не входят.
-- `public/assets/vendor/kenney-tiny-dungeon/` — CC0 1.0, автор Kenney (www.kenney.nl), см. `LICENSE.txt` рядом.
+- `public/assets/vendor/kenney-tiny-dungeon/` и производные `public/assets/art/` — CC0 1.0, автор Kenney (www.kenney.nl), см. `LICENSE.txt` рядом.

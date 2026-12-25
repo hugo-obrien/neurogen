@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { TEXTURES } from '../art/placeholders';
+import { TEXTURES } from '../art/textures';
 import { KNIGHT, type CharacterId } from '../constants';
 import { normalize } from '../systems/combat';
 import { characterStats, type CharacterStats } from '../systems/characters';

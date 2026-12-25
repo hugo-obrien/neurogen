@@ -54,14 +54,21 @@ npm.cmd run check          # typecheck + lint + test + build — обязате�
 ```
 src/main.ts                 вход: стили + createGame('game')
 src/game/constants.ts       все настройки, раскладка комнаты, TAVERN/BASEMENT, KNIGHT/RAT, CHARACTERS, FIREBALL, SELECT_SCREEN
-src/game/createGame.ts      конфиг Phaser (сцены: SelectScene → GameScene)
+src/game/createGame.ts      конфиг Phaser (сцены: PreloadScene → SelectScene → GameScene)
+src/game/art/textures.ts   TEXTURES, CC0_TEXTURES, ART_BASE + собственные эффекты (тень, дуга, иконки)
+src/game/sfx.ts             SFX, SFX_VOLUME, playSfx (4 звука; OGG грузит PreloadScene)
 src/game/scenes/SelectScene.ts выбор героя: 4 карточки, клик или клавиши 1–4
+src/game/scenes/PreloadScene.ts загрузка 15 CC0 PNG + 4 OGG, создание эффектов → Select
 src/game/scenes/GameScene.ts  сцена игры: экраны «таверна» и «подвал», квест, бой (сектор и огненный шар), HUD
 src/game/entities/          Knight (герой по id), Rat (спрайты с физикой и хпбарами)
 src/game/systems/           чистая логика без Phaser (combat.ts, characters.ts, health.ts, quest.ts + тесты)
-src/game/art/placeholders.ts процедурные плейсхолдер-текстуры (включая 4 героев и fireball)
+src/game/art/               textures.ts (ключи и собственные эффекты); CC0-спрайты — в public/assets/art
 src/game/ui/                DialogueBox.ts, HealthBar.ts, strings.ts (все тексты)
-public/assets/              ассеты (vendor/kenney-tiny-dungeon — CC0)
+public/assets/art/          15 производных CC0 PNG из Kenney Tiny Dungeon (ключи = имена файлов)
+public/assets/sfx/          4 OGG из jsfxr (ключи = имена файлов)
+public/assets/vendor/       kenney-tiny-dungeon — исходный CC0-пак
+tools/art/derive.mjs        нарезка public/assets/art (ImageMagick)
+tools/sfx/                  пресеты *.sfxr.json и generate.mjs (jsfxr + FFmpeg → public/assets/sfx)
 docs/                       вся проектная и агентская документация
 ```
 

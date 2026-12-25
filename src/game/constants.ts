@@ -61,7 +61,7 @@ export const KNIGHT = {
   /** World-space health bar above the helmet: inner size and vertical offset. */
   hpBarWidth: 56,
   hpBarHeight: 8,
-  hpBarOffsetY: 70,
+  hpBarOffsetY: 48,
 } as const;
 
 /**
@@ -106,8 +106,8 @@ export const SELECT_SCREEN = {
   cardGap: 20,
   badgeInsetX: 18,
   badgeInsetY: 14,
-  previewOffsetY: -70,
-  previewScale: 2,
+  previewOffsetY: -80,
+  previewScale: 3,
   nameOffsetY: -24,
   taglineOffsetY: 4,
   taglineWrapWidth: 236,
@@ -125,12 +125,12 @@ export const RAT = {
   bodyWidth: 24,
   bodyHeight: 14,
   bodyOffsetX: 12,
-  bodyOffsetY: 13,
-  originY: 0.84,
+  bodyOffsetY: 26,
+  originY: 0.8,
   /** World-space health bar above the rat: inner size and vertical offset. */
   hpBarWidth: 36,
   hpBarHeight: 6,
-  hpBarOffsetY: 31,
+  hpBarOffsetY: 46,
 } as const;
 
 /** How many rats the tavernkeeper asks to kill in the basement. */
@@ -139,8 +139,10 @@ export const RATS_TO_KILL = 3;
 /** Screen 1: tavern. Bar counter, the keeper behind it and the door to the basement. */
 export const TAVERN = {
   /** Counter rectangle: center (for the static physics zone), sprite is anchored at its bottom. */
-  counter: { x: 784, y: 263, width: 240, height: 54 },
+  counter: { x: 784, y: 266, width: 240, height: 48 },
   keeper: { x: 784, y: 238 },
+  /** World-space height of the "!" / "?" marker and toast above the keeper's head. */
+  keeperMarkerOffsetY: 60,
   /** A point in front of the counter; proximity to it enables talking to the keeper. */
   keeperTalkPoint: { x: 784, y: 300 },
   /** Door on the bottom wall (col 7): sprite anchor at the wall base. */

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { createPlaceholderTextures, TEXTURES } from '../art/placeholders';
+import { TEXTURES } from '../art/textures';
 import {
   BASEMENT,
   COLORS,
@@ -30,6 +30,7 @@ import {
   serveAle,
 } from '../systems/quest';
 import type { KeeperDialogueId, QuestState } from '../systems/quest';
+import { playSfx, SFX } from '../sfx';
 import { DialogueBox } from '../ui/DialogueBox';
 import { KEEPER_DIALOGUES, UI } from '../ui/strings';
 
@@ -146,7 +147,6 @@ export class GameScene extends Phaser.Scene {
     this.pointerActive = false;
     this.nextAttackAt = 0;
 
-    createPlaceholderTextures(this);
     this.cameras.main.setBackgroundColor(COLORS.background);
 
     this.setupInput();
@@ -384,7 +384,7 @@ export class GameScene extends Phaser.Scene {
 
     const marker = this.track(
       this.add
-        .text(TAVERN.keeper.x, TAVERN.keeper.y - 84, '', {
+        .text(TAVERN.keeper.x, TAVERN.keeper.y - TAVERN.keeperMarkerOffsetY, '', {
           fontFamily: UI.fontFamily,
           fontSize: '46px',
           fontStyle: 'bold',
@@ -533,10 +533,10 @@ export class GameScene extends Phaser.Scene {
 
     if (effect === 'acceptQuest') {
       this.quest = acceptQuest(this.quest);
-      this.showToast(UI.keyReceived, TAVERN.keeper.x, TAVERN.keeper.y - 84);
+      this.showToast(UI.keyReceived, TAVERN.keeper.x, TAVERN.keeper.y - TAVERN.keeperMarkerOffsetY);
     } else if (effect === 'serveAle') {
       this.quest = serveAle(this.quest);
-      this.showToast(UI.aleReceived, TAVERN.keeper.x, TAVERN.keeper.y - 84);
+      this.showToast(UI.aleReceived, TAVERN.keeper.x, TAVERN.keeper.y - TAVERN.keeperMarkerOffsetY);
     }
 
     this.refreshKeeperMarker();
@@ -556,6 +556,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private handleRatDied(_rat: Rat): void {
+    playSfx(this, SFX.ratDeath);
     this.ratsLeft = Math.max(0, this.ratsLeft - 1);
 
     if (this.ratsLeft === 0) {
@@ -627,6 +628,7 @@ export class GameScene extends Phaser.Scene {
 
     const stats = this.knight.stats;
     this.nextAttackAt = now + stats.cooldownMs;
+    playSfx(this, SFX.slash);
 
     if (stats.attackKind === 'fireball') {
       this.spawnFireball(stats.damage);
@@ -654,7 +656,10 @@ export class GameScene extends Phaser.Scene {
       }
     }
 
-    if (hits > 0) this.cameras.main.shake(70, 0.004);
+    if (hits > 0) {
+      playSfx(this, SFX.hit);
+      this.cameras.main.shake(70, 0.004);
+    }
   }
 
   private spawnFireball(damage: number): void {
@@ -689,6 +694,7 @@ export class GameScene extends Phaser.Scene {
       const target = nearestWithin(shot, targets, FIREBALL.hitRadius);
       if (target) {
         target.takeHit(shot.damage, shot.x, shot.y, now);
+        playSfx(this, SFX.hit);
         this.cameras.main.shake(60, 0.003);
         shot.sprite.destroy();
         continue;
@@ -748,6 +754,7 @@ export class GameScene extends Phaser.Scene {
 
     this.knight.takeDamage(RAT.contactDamage);
     this.knight.invulnerableUntil = now + KNIGHT.invulnerableMs;
+    playSfx(this, SFX.playerHurt);
 
     this.knight.setTint(0xff6b6b);
     this.time.delayedCall(140, () => {

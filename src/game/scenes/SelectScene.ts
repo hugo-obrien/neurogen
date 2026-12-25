@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { createPlaceholderTextures, TEXTURES } from '../art/placeholders';
+import { TEXTURES } from '../art/textures';
 import { CHARACTER_IDS, COLORS, KNIGHT, SELECT_SCREEN, VIEW, type CharacterId } from '../constants';
 import { characterStats } from '../systems/characters';
 import { UI } from '../ui/strings';
@@ -25,7 +25,6 @@ export class SelectScene extends Phaser.Scene {
   create(): void {
     this.chosen = false;
     this.input.setDefaultCursor('default');
-    createPlaceholderTextures(this);
     this.cameras.main.setBackgroundColor(COLORS.background);
 
     this.add

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { TEXTURES } from '../art/placeholders';
+import { TEXTURES } from '../art/textures';
 import { RAT } from '../constants';
 import { directionTo } from '../systems/combat';
 import { HealthBar } from '../ui/HealthBar';

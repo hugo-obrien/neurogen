@@ -7,6 +7,13 @@
 
 ### Added
 
+- M2 — графика CC0 и звук:
+  - `PreloadScene` (ключ `Preload`, первая сцена): грузит 15 PNG из `public/assets/art/<key>.png` и 4 OGG из `public/assets/sfx/<key>.ogg` относительными путями (`assets/...`), создаёт собственные текстуры эффектов и передаёт управление `SelectScene`; список сцен — `[PreloadScene, SelectScene, GameScene]`.
+  - 15 производных CC0-спрайтов Kenney Tiny Dungeon (`floor`, `wall`, `tavern-floor`, `tavern-wall`, `knight`, `greatsword`, `rogue`, `wizard`, `fireball`, `rat`, `keeper`, `bar-counter`, `door-closed`, `door-open`, `stairs-up`): нарезка ×3 nearest, композит стен 16×24, тёплый `tavern-wall` (colorize `#c48b56` 45%), стойка из 5 тайлов, прозрачный фон `fireball` (10×11); воспроизводится `node tools/art/derive.mjs`.
+  - 4 SFX из `jsfxr`: `sfx-slash` (взмах/каст, громкость 0.3), `sfx-hit` (попадание, 0.45), `sfx-rat-death` (смерть крысы, 0.45), `sfx-player-hurt` (урон герою, 0.5); пресеты `tools/sfx/*.sfxr.json`, генерация `node tools/sfx/generate.mjs` (jsfxr → WAV → FFmpeg OGG Vorbis q5), `public/assets/sfx/*.ogg`; модуль `src/game/sfx.ts` (`SFX`, `SFX_BASE`, `playSfx`).
+  - Хуки звука: `slash` в начале атаки/каста, `hit` один раз на взмах при попадании и на попадании огненного шара, `rat-death` в `handleRatDied`, `player-hurt` в `handleContact`.
+  - `src/game/art/textures.ts` — `TEXTURES`, `CC0_TEXTURES`, `ART_BASE` и собственные CanvasTexture-эффекты (`shadow`, `slash`, `key-icon`, `mug-icon`); `placeholders.ts` удалён, сцены и сущности используют новый модуль.
+  - Плейтест M2: 29 автопроверок в headless Chrome (загрузка и размеры 19 текстур, 4 OGG, сеть 15+4 файла, экран выбора ×3, таверна/подвал, полный квест, все 4 SFX и их хуки, мультипопадание, огненный шар, поражение, рестарт, `Esc`), консоль без ошибок; обновлены `docs/assets.md` (реестр, маппинг тайлов, спецификации, звук), `architecture.md`, `testing.md`, `roadmap.md` (M2 готов), `answers.md` (A21–A26), `game-design.md`, `tooling.md`, `README.md`, `AGENTS.md`, `THIRD-PARTY-NOTICES.txt`.
 - Выбор героя перед таверной: сцена `SelectScene` (ключ `Select`, стартует первой) с 4 карточками (превью, описание, HP, урон, скорость и тип атаки, подсветка при наведении); выбор кликом по карточке или клавишами `1`–`4`; выбор передаётся в `GameScene` (`init` + `isCharacterId`, по умолчанию `knight`).
 - Четыре героя: рыцарь с мечом и щитом (100 HP, 34, 320 мс), двуручник (75 HP, 51 = ×1,5), плут с двумя кинжалами (65 HP, 26 = ×0,75, кулдаун 160 мс = ×2 скорости), маг (50 HP, 43 = ×1,25, огненный шар в сторону курсора). `CHARACTERS`/`CHARACTER_IDS`/`FIREBALL`/`SELECT_SCREEN` в `constants.ts`, чистый `systems/characters.ts` + 7 тестов, `nearestWithin` в `systems/combat.ts` + 4 теста (всего 45 тестов в четырёх файлах).
 - Огненный шар мага: летит прямо по прицелу 440 px/с, живёт 1200 мс, спавн в 26 px впереди на высоте груди, попадает в ближайшую живую крысу в радиусе 28 px (43 урона: 68 → 25 → смерть) и исчезает при попадании, выходе за границы комнаты или истечении времени; замирает в диалоге/переходе, очищается при смене локации и поражении.
@@ -31,6 +38,8 @@
 
 ### Changed
 
+- M2: герои, тавернщик, крысы, огненный шар, полы, стены, стойка, дверь и лестница теперь CC0-графика Kenney Tiny Dungeon вместо процедурных плейсхолдеров; собственные эффекты (тень, дуга удара, иконки) остались кодом.
+- M2: размеры и отступы под CC0 — крыса 16×16 (`RAT.originY 0.8`, `bodyOffsetY 26`, `hpBarOffsetY 46`), дверь и лестница 16×16 (48×48), стойка 80×16 (`TAVERN.counter` 240×48, центр (784, 266)), хпбар героя `KNIGHT.hpBarOffsetY 48`, маркер тавернщика `TAVERN.keeperMarkerOffsetY 60` (вместо 84), превью героя на выборе ×3 (`SELECT_SCREEN.previewScale 3`, `previewOffsetY −80`). Баланс не менялся.
 - `R` и клик на экране поражения теперь перезапускают забег с **тем же** героем (`scene.restart({ character })`); сменить героя можно клавишей `Esc` в любой момент. Раньше `R` сбрасывал всё, включая выбор героя.
 - `createGame.ts` регистрирует сцены `[SelectScene, GameScene]`; точка входа — экран выбора героя.
 - `ArenaScene` заменена на `GameScene` (ключ сцены — `Game`, dev-хэндл: `window.__KNIGHT_QUEST__.scene.getScene('Game')`).

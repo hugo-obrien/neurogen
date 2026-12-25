@@ -2,19 +2,15 @@
 
 - **Когда использовать:** замена или добавление графики/звука: спрайты, тайлы, эффекты, SFX, фоны.
 - **Роли:** технический художник (+ геймплей-программист для подключения).
-- **Входы:** `docs/assets.md`, `docs/ai/rules/assets-and-licenses.md`, `docs/game-design.md` §12–13, `docs/tooling.md`, `src/game/art/placeholders.ts`.
-- **Результат:** ассеты в проекте, подключены под ключами `TEXTURES` (или ключами звуков), проверены в игре, занесены в реестр.
+- **Входы:** `docs/assets.md`, `docs/ai/rules/assets-and-licenses.md`, `docs/game-design.md` §12–13, `docs/tooling.md`, `src/game/art/textures.ts`, `src/game/sfx.ts`.
+- **Результат:** ассеты в проекте, подключены под ключами `TEXTURES` (или ключами звуков `SFX`), проверены в игре, занесены в реестр.
 
-## Этап A. CC0-пак (приоритет для M2)
+## Этап A. CC0-пак (M2 — сделано)
 
 1. **Выбор.** Найди пак на официальном сайте автора (например, https://kenney.nl/assets/tiny-dungeon). Проверь лицензию (CC0), стиль (3/4-вид, пиксель-арт) и размеры.
 2. **Скачивание.** Скачай во временную папку вне репозитория, распакуй, посмотри `License.txt` и `Tilesheet.txt`.
 3. **Вендоринг.** В `public/assets/vendor/<author-pack>/` скопируй только нужные файлы + `LICENSE.txt` + `SOURCE.md` (автор, ссылка, дата, что внутри).
-4. **Подготовка (ImageMagick).** Нарежь/отмасштабируй/обрежь; проверь, что логический пиксель остаётся целым (масштаб ×3, фильтр `point`):
-   ```powershell
-   & 'C:\Program Files\ImageMagick-7.1.2-Q16-HDRI\magick.exe' input.png -trim +repage out.png
-   & 'C:\Program Files\ImageMagick-7.1.2-Q16-HDRI\magick.exe' input.png -filter point -resize 300% out.png
-   ```
+4. **Подготовка (ImageMagick).** Нарежь/отмасштабируй/обрежь; проверь, что логический пиксель остаётся целым (масштаб ×3, `-filter point`). Для Kenney Tiny Dungeon всё делает `node tools/art/derive.mjs` (результат — `public/assets/art/<key>.png`).
 5. **Подключение.** Загрузка через `PreloadScene` (или текущий загрузчик) и маппинг «ключ `TEXTURES` → файл/кадр». Геймплейный код ключей не меняется.
 6. **Реестр.** Добавь строку в таблицу `docs/assets.md` (ID, файлы, автор, лицензия, источник, атрибуция, дата, примечания).
 
@@ -28,14 +24,9 @@
 
 ## Этап C. Звук (jsfxr + FFmpeg)
 
-1. **Генерация.** Подбери пресет для взмаха/попадания/смерти/урона; сохрани пресет (JSON) и параметры в `tools/sfx/` или `docs/assets.md`.
-2. **CLI.** `jsfxr` (пакет уже в devDependencies) предоставляет команду `sfxr-to-wav`; используй её или JS API пакета, чтобы получить WAV из пресета.
-3. **Конвертация (FFmpeg).**
-   ```powershell
-   & 'C:\Users\hugo_\AppData\Local\Microsoft\WinGet\Packages\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\ffmpeg-9.1-full_build\bin\ffmpeg.exe' -y -i sfx-slash.wav -c:a libvorbis -q:a 5 sfx-slash.ogg
-   ```
-4. **Подключение.** Загрузка в `PreloadScene`, воспроизведение в нужных местах (взмах — при ударе, попадание — при `hits > 0`, смерть — в `die`, урон — в `handleContact`), громкость 0.3–0.6, не чаще раза в кулдаун.
-5. **Реестр.** Строки в `docs/assets.md` для каждого звука.
+1. **Генерация.** Подбери пресет для взмаха/попадания/смерти/урона; сохрани пресет (JSON) в `tools/sfx/*.sfxr.json`. Все четыре уже есть; после правки пресета запусти `node tools/sfx/generate.mjs` (jsfxr JS API → WAV → FFmpeg OGG Vorbis `-q:a 5` → `public/assets/sfx/`).
+2. **Подключение.** Загрузка в `PreloadScene` по ключам `SFX` (`src/game/sfx.ts`), воспроизведение через `playSfx` в нужных местах (взмах — в `tryAttack`, попадание — при `hits > 0` или попадании шара, смерть — в `handleRatDied`, урон — в `handleContact`), громкость 0.3–0.6, не чаще раза в кулдаун.
+3. **Реестр.** Строки в `docs/assets.md` §6 для каждого звука.
 
 ## Критерии готовности
 
