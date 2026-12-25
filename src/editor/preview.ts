@@ -269,6 +269,17 @@ function drawStageRoom(canvas: HTMLCanvasElement, ctx: EditorContext): void {
   }
 }
 
+const SHOWCASE = {
+  startX: 160,
+  startY: 112,
+  colWidth: 320,
+  rowHeight: 172,
+  cols: 4,
+  cellHalfWidth: 150,
+  cellTop: 72,
+  cellBottom: 84,
+} as const;
+
 function drawShowcase(canvas: HTMLCanvasElement, ctx: EditorContext): void {
   const c = canvas.getContext('2d');
   if (!c) return;
@@ -279,16 +290,22 @@ function drawShowcase(canvas: HTMLCanvasElement, ctx: EditorContext): void {
 
   const { draft, sheet, state } = ctx;
   ART_KEYS.forEach((role, index) => {
-    const col = index % 4;
-    const row = Math.floor(index / 4);
-    const cx = 160 + col * 320;
-    const cy = 112 + row * 172;
+    const col = index % SHOWCASE.cols;
+    const row = Math.floor(index / SHOWCASE.cols);
+    const cx = SHOWCASE.startX + col * SHOWCASE.colWidth;
+    const cy = SHOWCASE.startY + row * SHOWCASE.rowHeight;
     const image = roleCanvas(sheet, draft.art, role);
     const selected = role === state.artRole;
-    if (selected) {
-      c.strokeStyle = '#f0c04a';
-      c.lineWidth = 3;
-      c.strokeRect(cx - 150, cy - 72, 300, 156);
+    const hovered = !selected && role === state.hoverRole;
+    if (selected || hovered) {
+      c.strokeStyle = selected ? '#f0c04a' : 'rgba(240, 192, 74, 0.6)';
+      c.lineWidth = selected ? 3 : 2;
+      c.strokeRect(
+        cx - SHOWCASE.cellHalfWidth,
+        cy - SHOWCASE.cellTop,
+        SHOWCASE.cellHalfWidth * 2,
+        SHOWCASE.cellTop + SHOWCASE.cellBottom,
+      );
     }
     c.drawImage(image, Math.round(cx - image.width / 2), Math.round(cy - image.height / 2));
     const spec = draft.art[role];
@@ -296,10 +313,143 @@ function drawShowcase(canvas: HTMLCanvasElement, ctx: EditorContext): void {
     c.font = 'bold 16px "Trebuchet MS", "Segoe UI", sans-serif';
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    c.fillStyle = selected ? '#f0c04a' : '#f2f5fa';
+    c.fillStyle = selected ? '#f0c04a' : hovered ? '#ffd166' : '#f2f5fa';
     c.fillText(title, cx, cy + 68);
     c.textAlign = 'left';
   });
+}
+
+/** Returns the role whose showcase cell contains the world point. */
+export function hitTestShowcase(x: number, y: number): ArtKey | null {
+  for (let index = 0; index < ART_KEYS.length; index++) {
+    const cx = SHOWCASE.startX + (index % SHOWCASE.cols) * SHOWCASE.colWidth;
+    const cy = SHOWCASE.startY + Math.floor(index / SHOWCASE.cols) * SHOWCASE.rowHeight;
+    if (
+      x >= cx - SHOWCASE.cellHalfWidth &&
+      x <= cx + SHOWCASE.cellHalfWidth &&
+      y >= cy - SHOWCASE.cellTop &&
+      y <= cy + SHOWCASE.cellBottom
+    ) {
+      return ART_KEYS[index];
+    }
+  }
+  return null;
+}
+
+function inside(
+  x: number,
+  y: number,
+  left: number,
+  top: number,
+  width: number,
+  height: number,
+): boolean {
+  return x >= left && x <= left + width && y >= top && y <= top + height;
+}
+
+/** Returns the role of the room sprite (or floor/wall cell) under the world point. */
+export function hitTestRoom(ctx: EditorContext, x: number, y: number): ArtKey | null {
+  const { draft, sheet, state } = ctx;
+  const art = draft.art;
+
+  if (state.room === 'tavern') {
+    const room = draft.rooms.tavern;
+    const door = roleCanvas(sheet, art, 'door-closed');
+    const knight = roleCanvas(sheet, art, 'knight');
+    const keeper = roleCanvas(sheet, art, 'keeper');
+    const counter = roleCanvas(sheet, art, 'bar-counter');
+    if (
+      inside(x, y, room.door.x - door.width / 2, room.door.y - door.height, door.width, door.height)
+    ) {
+      return 'door-closed';
+    }
+    if (
+      inside(
+        x,
+        y,
+        room.spawn.x - knight.width / 2,
+        room.spawn.y - KNIGHT.originY * knight.height,
+        knight.width,
+        knight.height,
+      )
+    ) {
+      return 'knight';
+    }
+    if (
+      inside(
+        x,
+        y,
+        room.keeper.x - keeper.width / 2,
+        room.keeper.y - KNIGHT.originY * keeper.height,
+        keeper.width,
+        keeper.height,
+      )
+    ) {
+      return 'keeper';
+    }
+    const counterBottom = room.counter.y + room.counter.height / 2;
+    if (
+      inside(
+        x,
+        y,
+        room.counter.x - counter.width / 2,
+        counterBottom - counter.height,
+        counter.width,
+        counter.height,
+      )
+    ) {
+      return 'bar-counter';
+    }
+  } else {
+    const room = draft.rooms.basement;
+    const rat = roleCanvas(sheet, art, 'rat');
+    const stairs = roleCanvas(sheet, art, 'stairs-up');
+    const knight = roleCanvas(sheet, art, 'knight');
+    for (const spawn of room.ratSpawns) {
+      if (
+        inside(
+          x,
+          y,
+          spawn.x - rat.width / 2,
+          spawn.y - RAT.originY * rat.height,
+          rat.width,
+          rat.height,
+        )
+      ) {
+        return 'rat';
+      }
+    }
+    if (
+      inside(
+        x,
+        y,
+        room.exit.x - stairs.width / 2,
+        room.exit.y - stairs.height,
+        stairs.width,
+        stairs.height,
+      )
+    ) {
+      return 'stairs-up';
+    }
+    if (
+      inside(
+        x,
+        y,
+        room.spawnFromOther.x - knight.width / 2,
+        room.spawnFromOther.y - KNIGHT.originY * knight.height,
+        knight.width,
+        knight.height,
+      )
+    ) {
+      return 'knight';
+    }
+  }
+
+  const col = Math.floor((x - ROOM.originX) / TILE);
+  const row = Math.floor((y - ROOM.originY) / TILE);
+  if (col < 0 || col >= ROOM.cols || row < 0 || row >= ROOM.rows) return null;
+  const room = state.room === 'tavern' ? draft.rooms.tavern : draft.rooms.basement;
+  return room.grid[row][col] === '#' ? room.wallRole : room.floorRole;
 }
 
 export function drawStage(canvas: HTMLCanvasElement, ctx: EditorContext): void {

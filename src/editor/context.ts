@@ -5,6 +5,7 @@ export type RoomKey = 'tavern' | 'basement';
 export type RoomTool =
   | 'floor'
   | 'wall'
+  | 'pick'
   | 'spawn'
   | 'spawnFromOther'
   | 'keeper'
@@ -21,6 +22,8 @@ export interface EditorState {
   room: RoomKey;
   artRole: ArtKey;
   roomTool: RoomTool;
+  /** Role under the pointer on the sprites showcase (hover highlight). */
+  hoverRole: ArtKey | null;
 }
 
 export interface EditorContext {

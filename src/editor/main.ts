@@ -1,6 +1,6 @@
 import './editor.css';
 import { loadTileSheet } from '../game/art/tileArt';
-import { DEFAULT_CONTENT, setContent, type GameContent } from '../game/content';
+import { DEFAULT_CONTENT, setContent, type ArtKey, type GameContent } from '../game/content';
 import { ROOM, TILE, VIEW } from '../game/constants';
 import { parseContent } from '../game/systems/content';
 import { EDITOR } from '../game/ui/strings';
@@ -13,7 +13,7 @@ import {
   buildRoomsPanel,
   buildTextsPanel,
 } from './panels';
-import { drawStage } from './preview';
+import { drawStage, hitTestRoom, hitTestShowcase } from './preview';
 
 const STORAGE_KEY = 'knight-quest-editor-draft';
 const TABS: Tab[] = ['art', 'rooms', 'balance', 'texts', 'json'];
@@ -66,6 +66,7 @@ export async function startEditor(onPlay: () => void): Promise<void> {
     room: 'tavern',
     artRole: 'knight',
     roomTool: 'floor',
+    hoverRole: null,
   };
 
   const saveDraft = (): void => {
@@ -87,6 +88,7 @@ export async function startEditor(onPlay: () => void): Promise<void> {
     else if (state.tab === 'texts') stageHint.textContent = EDITOR.stageHint.texts;
     else if (state.tab === 'json') stageHint.textContent = EDITOR.stageHint.json;
     else if (state.roomTool === 'ratSpawn') stageHint.textContent = EDITOR.stageHint.roomsRat;
+    else if (state.roomTool === 'pick') stageHint.textContent = EDITOR.stageHint.roomsPick;
     else if (state.roomTool === 'floor' || state.roomTool === 'wall') {
       stageHint.textContent = EDITOR.stageHint.roomsBrush;
     } else {
@@ -137,6 +139,8 @@ export async function startEditor(onPlay: () => void): Promise<void> {
         break;
     }
     panelHost.scrollTop = keepScroll;
+    canvas.style.cursor =
+      state.tab === 'rooms' && state.roomTool !== 'pick' ? 'crosshair' : 'default';
   };
 
   const ctx: EditorContext = {
@@ -150,6 +154,7 @@ export async function startEditor(onPlay: () => void): Promise<void> {
     },
     rerender() {
       saveDraft();
+      state.hoverRole = null;
       renderTabs();
       renderPanel();
       updateStageHint();
@@ -311,20 +316,69 @@ export async function startEditor(onPlay: () => void): Promise<void> {
     ctx.changed();
   };
 
+  /** Selects a role from the preview and opens it in the sprites tab (scrolls the list to it). */
+  const selectRole = (role: ArtKey): void => {
+    state.artRole = role;
+    state.tab = 'art';
+    if (state.roomTool === 'pick') state.roomTool = 'floor';
+    state.hoverRole = null;
+    ctx.rerender();
+    canvas.style.cursor = 'default';
+    window.requestAnimationFrame(() => {
+      document
+        .querySelector('#editor-root .role-item.active')
+        ?.scrollIntoView({ block: 'nearest' });
+    });
+  };
+
   canvas.addEventListener('pointerdown', (event) => {
-    if (state.tab !== 'rooms') return;
     const world = toWorld(event);
+    if (state.tab === 'art') {
+      const role = hitTestShowcase(world.x, world.y);
+      if (role) selectRole(role);
+      return;
+    }
+    if (state.tab !== 'rooms') {
+      const role = hitTestRoom(ctx, world.x, world.y);
+      if (role) selectRole(role);
+      return;
+    }
     if (state.roomTool === 'floor' || state.roomTool === 'wall') {
       painting = true;
       paintCell(world.x, world.y);
+    } else if (state.roomTool === 'pick') {
+      const role = hitTestRoom(ctx, world.x, world.y);
+      if (role) selectRole(role);
     } else {
       placePoint(world.x, world.y);
     }
   });
   canvas.addEventListener('pointermove', (event) => {
-    if (!painting) return;
     const world = toWorld(event);
-    paintCell(world.x, world.y);
+    if (painting) {
+      paintCell(world.x, world.y);
+      return;
+    }
+    if (state.tab === 'art') {
+      const role = hitTestShowcase(world.x, world.y);
+      if (role !== state.hoverRole) {
+        state.hoverRole = role;
+        drawStage(canvas, ctx);
+      }
+      canvas.style.cursor = role ? 'pointer' : 'default';
+      return;
+    }
+    if (state.tab === 'rooms' && state.roomTool !== 'pick') return;
+    const role = hitTestRoom(ctx, world.x, world.y);
+    canvas.style.cursor = role ? 'pointer' : 'default';
+  });
+  canvas.addEventListener('pointerleave', () => {
+    canvas.style.cursor =
+      state.tab === 'rooms' && state.roomTool !== 'pick' ? 'crosshair' : 'default';
+    if (state.tab === 'art' && state.hoverRole !== null) {
+      state.hoverRole = null;
+      drawStage(canvas, ctx);
+    }
   });
   const stopPainting = (): void => {
     painting = false;

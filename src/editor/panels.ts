@@ -123,7 +123,7 @@ export function buildArtPanel(ctx: EditorContext): HTMLElement {
 }
 
 function roomToolOptions(roomKey: RoomKey): { value: RoomTool; label: string }[] {
-  const base: RoomTool[] = ['floor', 'wall', 'spawnFromOther'];
+  const base: RoomTool[] = ['floor', 'wall', 'pick', 'spawnFromOther'];
   const tavern: RoomTool[] = ['spawn', 'keeper', 'keeperTalk', 'counter', 'door', 'doorPoint'];
   const basement: RoomTool[] = ['exit', 'exitPoint', 'ratSpawn'];
   const tools = roomKey === 'tavern' ? [...base, ...tavern] : [...base, ...basement];
@@ -206,9 +206,11 @@ export function buildRoomsPanel(ctx: EditorContext): HTMLElement {
   const hintText =
     ctx.state.roomTool === 'ratSpawn'
       ? EDITOR.rooms.hintRat
-      : ctx.state.roomTool === 'floor' || ctx.state.roomTool === 'wall'
-        ? EDITOR.rooms.hintBrush
-        : EDITOR.rooms.hintPoint;
+      : ctx.state.roomTool === 'pick'
+        ? EDITOR.rooms.hintPick
+        : ctx.state.roomTool === 'floor' || ctx.state.roomTool === 'wall'
+          ? EDITOR.rooms.hintBrush
+          : EDITOR.rooms.hintPoint;
   wrap.appendChild(el('div', 'hint', hintText));
 
   if (roomKey === 'tavern') {
