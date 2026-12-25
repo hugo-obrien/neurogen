@@ -4,6 +4,7 @@ import {
   BASEMENT,
   COLORS,
   DEPTHS,
+  FIREBALL,
   INTERACT_RADIUS,
   KNIGHT,
   PIXEL_SCALE,
@@ -13,10 +14,12 @@ import {
   TAVERN,
   TILE,
   VIEW,
+  type CharacterId,
 } from '../constants';
 import { Knight } from '../entities/Knight';
 import { Rat } from '../entities/Rat';
-import { directionTo, isInMeleeArc } from '../systems/combat';
+import { directionTo, isInMeleeArc, nearestWithin } from '../systems/combat';
+import { isCharacterId } from '../systems/characters';
 import {
   acceptQuest,
   canOpenBasementDoor,
@@ -37,6 +40,18 @@ interface ControlKeys {
   right: Phaser.Input.Keyboard.Key;
   interact: Phaser.Input.Keyboard.Key;
   restart: Phaser.Input.Keyboard.Key;
+  back: Phaser.Input.Keyboard.Key;
+}
+
+/** A wizard fireball in flight; positions are kept on the shot, synced to the sprite. */
+interface FireballShot {
+  sprite: Phaser.GameObjects.Image;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  damage: number;
+  expiresAt: number;
 }
 
 type LocationId = 'tavern' | 'basement';
@@ -63,6 +78,7 @@ export class GameScene extends Phaser.Scene {
   private knight!: Knight;
   private keys!: ControlKeys;
 
+  private character: CharacterId = 'knight';
   private quest: QuestState = createQuestState();
   private location: LocationId = 'tavern';
   private ratsLeft = RATS_TO_KILL;
@@ -72,6 +88,7 @@ export class GameScene extends Phaser.Scene {
 
   private rats: Rat[] = [];
   private ratColliders: Phaser.Physics.Arcade.Collider[] = [];
+  private fireballs: FireballShot[] = [];
   private locationObjects: Phaser.GameObjects.GameObject[] = [];
   private counterZone!: Phaser.GameObjects.Zone;
 
@@ -102,6 +119,10 @@ export class GameScene extends Phaser.Scene {
     super('Game');
   }
 
+  init(data?: { character?: unknown }): void {
+    this.character = isCharacterId(data?.character) ? data.character : 'knight';
+  }
+
   create(): void {
     // Scene instances are reused across restarts: resume physics and reset state.
     this.physics.resume();
@@ -115,6 +136,7 @@ export class GameScene extends Phaser.Scene {
     this.transitioning = false;
     this.rats = [];
     this.ratColliders = [];
+    this.fireballs = [];
     this.locationObjects = [];
     this.markerText = null;
     this.doorSprite = null;
@@ -129,7 +151,7 @@ export class GameScene extends Phaser.Scene {
 
     this.setupInput();
 
-    this.knight = new Knight(this, TAVERN.spawn.x, TAVERN.spawn.y);
+    this.knight = new Knight(this, TAVERN.spawn.x, TAVERN.spawn.y, this.character);
 
     // The counter collider exists for the whole run and is enabled only in the tavern.
     this.counterZone = this.add.zone(
@@ -152,11 +174,16 @@ export class GameScene extends Phaser.Scene {
     this.cameras.main.fadeIn(180, FADE_COLOR.r, FADE_COLOR.g, FADE_COLOR.b);
   }
 
-  update(): void {
+  update(_time: number, delta: number): void {
     if (!this.keys) return;
 
+    if (Phaser.Input.Keyboard.JustDown(this.keys.back)) {
+      this.scene.start('Select');
+      return;
+    }
+
     if (Phaser.Input.Keyboard.JustDown(this.keys.restart)) {
-      this.scene.restart();
+      this.scene.restart({ character: this.knight.character });
       return;
     }
 
@@ -183,6 +210,8 @@ export class GameScene extends Phaser.Scene {
     for (const rat of this.rats) {
       if (rat.alive) rat.think(this.knight.x, this.knight.y, now);
     }
+
+    this.updateFireballs(now, delta);
 
     this.knight.syncVisuals();
     for (const rat of this.rats) {
@@ -212,6 +241,7 @@ export class GameScene extends Phaser.Scene {
       right: keyboard.addKey(KeyCodes.D),
       interact: keyboard.addKey(KeyCodes.E),
       restart: keyboard.addKey(KeyCodes.R),
+      back: keyboard.addKey(KeyCodes.ESC),
     };
   }
 
@@ -226,7 +256,7 @@ export class GameScene extends Phaser.Scene {
     }
     if (this.transitioning) return;
     if (this.isOver) {
-      this.scene.restart();
+      this.scene.restart({ character: this.knight.character });
       return;
     }
     if (!pointer.leftButtonDown()) return;
@@ -276,6 +306,8 @@ export class GameScene extends Phaser.Scene {
   }
 
   private clearLocation(): void {
+    this.clearFireballs();
+
     for (const rat of this.rats) {
       if (rat.active) rat.destroy();
     }
@@ -593,7 +625,14 @@ export class GameScene extends Phaser.Scene {
     const now = this.time.now;
     if (this.isOver || now < this.nextAttackAt) return;
 
-    this.nextAttackAt = now + KNIGHT.attackCooldownMs;
+    const stats = this.knight.stats;
+    this.nextAttackAt = now + stats.cooldownMs;
+
+    if (stats.attackKind === 'fireball') {
+      this.spawnFireball(stats.damage);
+      return;
+    }
+
     this.spawnSlashEffect();
 
     const halfAngle = Phaser.Math.DegToRad(KNIGHT.attackHalfAngleDeg);
@@ -610,12 +649,73 @@ export class GameScene extends Phaser.Scene {
         halfAngle,
       );
 
-      if (inArc && rat.takeHit(KNIGHT.attackDamage, this.knight.x, this.knight.y, now)) {
+      if (inArc && rat.takeHit(stats.damage, this.knight.x, this.knight.y, now)) {
         hits += 1;
       }
     }
 
     if (hits > 0) this.cameras.main.shake(70, 0.004);
+  }
+
+  private spawnFireball(damage: number): void {
+    const x = this.knight.x + this.facing.x * FIREBALL.spawnOffset;
+    const y = this.knight.y - FIREBALL.chestOffset + this.facing.y * FIREBALL.spawnOffset;
+    const sprite = this.add.image(x, y, TEXTURES.fireball).setDepth(y);
+
+    this.fireballs.push({
+      sprite,
+      x,
+      y,
+      vx: this.facing.x * FIREBALL.speed,
+      vy: this.facing.y * FIREBALL.speed,
+      damage,
+      expiresAt: this.time.now + FIREBALL.lifetimeMs,
+    });
+  }
+
+  /** Moves fireballs, hits the nearest live rat in reach and drops shots that hit a wall or expire. */
+  private updateFireballs(now: number, deltaMs: number): void {
+    if (this.fireballs.length === 0) return;
+
+    const dt = Math.min(deltaMs, 50) / 1000;
+    const bounds = this.physics.world.bounds;
+    const targets = this.rats.filter((rat) => rat.alive);
+    const remaining: FireballShot[] = [];
+
+    for (const shot of this.fireballs) {
+      shot.x += shot.vx * dt;
+      shot.y += shot.vy * dt;
+
+      const target = nearestWithin(shot, targets, FIREBALL.hitRadius);
+      if (target) {
+        target.takeHit(shot.damage, shot.x, shot.y, now);
+        this.cameras.main.shake(60, 0.003);
+        shot.sprite.destroy();
+        continue;
+      }
+
+      const outOfRoom =
+        shot.x < bounds.left ||
+        shot.x > bounds.right ||
+        shot.y < bounds.top ||
+        shot.y > bounds.bottom;
+      if (now >= shot.expiresAt || outOfRoom) {
+        shot.sprite.destroy();
+        continue;
+      }
+
+      shot.sprite.setPosition(shot.x, shot.y).setDepth(shot.y);
+      remaining.push(shot);
+    }
+
+    this.fireballs = remaining;
+  }
+
+  private clearFireballs(): void {
+    for (const shot of this.fireballs) {
+      if (shot.sprite.active) shot.sprite.destroy();
+    }
+    this.fireballs = [];
   }
 
   private spawnSlashEffect(): void {
@@ -719,8 +819,8 @@ export class GameScene extends Phaser.Scene {
   }
 
   private refreshHud(): void {
-    this.hpText.setText(`${UI.hp}: ${this.knight.hp}/${KNIGHT.maxHp}`);
-    this.hpText.setColor(this.knight.hp <= KNIGHT.maxHp * 0.3 ? '#ff6b6b' : '#f2f5fa');
+    this.hpText.setText(`${UI.hp}: ${this.knight.hp}/${this.knight.maxHp}`);
+    this.hpText.setColor(this.knight.hp <= this.knight.maxHp * 0.3 ? '#ff6b6b' : '#f2f5fa');
     this.locationText.setText(UI.locations[this.location]);
     this.objectiveText.setText(this.objectiveTextValue());
 
@@ -798,6 +898,7 @@ export class GameScene extends Phaser.Scene {
     if (this.isOver) return;
     this.isOver = true;
 
+    this.clearFireballs();
     this.physics.pause();
     this.knight.setVelocity(0, 0);
     this.knight.clearTint();
@@ -827,6 +928,15 @@ export class GameScene extends Phaser.Scene {
         fontFamily: UI.fontFamily,
         fontSize: '24px',
         color: '#f2f5fa',
+      })
+      .setOrigin(0.5)
+      .setDepth(DEPTHS.overlay + 1);
+
+    this.add
+      .text(VIEW.width / 2, VIEW.height / 2 + 84, UI.changeHero, {
+        fontFamily: UI.fontFamily,
+        fontSize: '20px',
+        color: '#b8c2d4',
       })
       .setOrigin(0.5)
       .setDepth(DEPTHS.overlay + 1);

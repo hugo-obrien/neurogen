@@ -7,9 +7,10 @@ import type { KeeperDialogueId } from '../systems/quest';
 export const UI = {
   fontFamily: '"Trebuchet MS", "Segoe UI", system-ui, sans-serif',
   hp: 'Здоровье',
-  hint: 'WASD — движение · мышь — прицел · ЛКМ — удар · E — действие · R — заново',
+  hint: 'WASD — движение · мышь — прицел · ЛКМ — удар · E — действие · R — заново · Esc — выбор героя',
   defeat: 'Вы пали...',
   restart: 'R или клик — сыграть ещё раз',
+  changeHero: 'Esc — выбрать другого героя',
   questComplete: 'Квест выполнен',
   doorLocked: 'Дверь заперта',
   keyReceived: 'Получен ключ от подвала',
@@ -33,6 +34,41 @@ export const UI = {
     ratsLeft: 'Крыс осталось',
     returnToKeeper: 'Вернитесь к тавернщику',
     done: 'Приключение удалось',
+  },
+  select: {
+    title: 'Выберите героя',
+    subtitle: 'Четыре героя — четыре способа рубить крыс',
+    hint: 'Клик по карточке или клавиши 1–4 — начать',
+    hp: 'Здоровье',
+    damage: 'Урон',
+    attackSpeed: 'Скорость атаки',
+    attack: 'Атака',
+    attackKinds: {
+      melee: 'Ближний бой',
+      fireball: 'Огненный шар',
+    },
+    damageValue: (damage: number, multiplier: number): string =>
+      `${damage} (×${String(multiplier).replace('.', ',')})`,
+    attackSpeedValue: (multiplier: number): string =>
+      multiplier === 1 ? 'обычная' : `×${String(multiplier).replace('.', ',')}`,
+  },
+  characters: {
+    knight: {
+      name: 'Рыцарь',
+      tagline: 'Меч и щит: ровный боец ближнего боя.',
+    },
+    greatsword: {
+      name: 'Двуручник',
+      tagline: 'Тяжёлый двуручный меч: бьёт сильнее, но здоровья меньше.',
+    },
+    rogue: {
+      name: 'Плут',
+      tagline: 'Два кинжала: молниеносные удары, но хрупкое здоровье.',
+    },
+    wizard: {
+      name: 'Маг',
+      tagline: 'Посох и огненный шар в сторону курсора.',
+    },
   },
   speakerKeeper: 'Тавернщик',
   dialogueNext: 'E / ЛКМ — далее',

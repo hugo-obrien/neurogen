@@ -1,7 +1,7 @@
 # Архитектура
 
-- **Версия:** 0.4 (2026-12-24)
-- **Статус:** описывает фактическое состояние (M0 + хпбары + срез «Таверна и подвал»); планы расширения помечены явно.
+- **Версия:** 0.5 (2026-12-25)
+- **Статус:** описывает фактическое состояние (M0 + хпбары + срез «Таверна и подвал» + выбор героя); планы расширения помечены явно.
 
 ## 1. Обзор
 
@@ -11,17 +11,20 @@ Knight Quest — статическое браузерное приложени�
 index.html
   └─ src/main.ts                         импорт стилей + createGame('game')
        └─ src/game/createGame.ts         Phaser.Types.Core.GameConfig → new Phaser.Game(...)
-            └─ GameScene (ключ 'Game')   единственная сцена: экраны «таверна» и «подвал»
+            ├─ SelectScene (ключ 'Select')  выбор одного из 4 героев (без физики)
+            │    └─ art/placeholders.ts, systems/characters.ts, ui/strings.ts
+            └─ GameScene (ключ 'Game')      экраны «таверна» и «подвал» для выбранного героя
                  ├─ art/placeholders.ts        createPlaceholderTextures(scene)
-                 ├─ entities/Knight.ts         игрок: движение, урон, хпбар
+                 ├─ entities/Knight.ts         игрок: герой, движение, урон, хпбар
                  ├─ entities/Rat.ts            враг подвала: преследование, урон, хпбар
                  ├─ systems/combat.ts          чистые функции боя (без Phaser)
+                 ├─ systems/characters.ts      характеристики героев по id (без Phaser)
                  ├─ systems/health.ts          чистые функции здоровья (без Phaser)
                  ├─ systems/quest.ts           чистый автомат квеста (без Phaser)
                  ├─ ui/HealthBar.ts            мировой хпбар (Container)
                  ├─ ui/DialogueBox.ts          панель диалога
                  ├─ ui/strings.ts              все тексты интерфейса и диалогов
-                 └─ constants.ts               раскладка, TAVERN/BASEMENT, KNIGHT/RAT, DEPTHS
+                 └─ constants.ts               раскладка, TAVERN/BASEMENT, KNIGHT/RAT, CHARACTERS, FIREBALL, SELECT_SCREEN, DEPTHS
 ```
 
 ### Принципы
@@ -41,19 +44,22 @@ src/
   style.css                   полноэкранный контейнер, pixelated-канвас
   vite-env.d.ts               типы Vite
   game/
-    constants.ts              VIEW, PIXEL_SCALE, TILE, ROOM, DEPTHS, INTERACT_RADIUS, KNIGHT, RAT,
-                              RATS_TO_KILL, TAVERN, BASEMENT
-    createGame.ts             конфиг Phaser (1280×720, FIT, pixelArt, arcade, scene: [GameScene])
+    constants.ts              VIEW, PIXEL_SCALE, TILE, ROOM, DEPTHS, INTERACT_RADIUS, KNIGHT, CHARACTERS,
+                              CHARACTER_IDS, FIREBALL, SELECT_SCREEN, RAT, RATS_TO_KILL, TAVERN, BASEMENT
+    createGame.ts             конфиг Phaser (1280×720, FIT, pixelArt, arcade, scene: [SelectScene, GameScene])
     art/
       placeholders.ts         процедурные текстуры + TEXTURES
     entities/
-      Knight.ts               игрок: движение, takeDamage, тень, хпбар, depth, хитбокс ступней
+      Knight.ts               игрок: герой (характеристики, спрайт), движение, takeDamage, тень, хпбар, depth
       Rat.ts                  враг подвала: преследование, takeHit, смерть, тень, хпбар
     scenes/
-      GameScene.ts            таверна и подвал, квест, диалоги, бой, HUD, поражение, рестарт
+      SelectScene.ts          выбор героя: 4 карточки, hover, клик/клавиши 1–4 → scene.start('Game', { character })
+      GameScene.ts            таверна и подвал, квест, диалоги, бой (сектор/огненный шар), HUD, поражение, рестарт
     systems/
-      combat.ts               normalize, directionTo, isInMeleeArc
-      combat.test.ts          13 юнит-тестов
+      characters.ts           CHARACTER_STATS, characterStats, isCharacterId
+      characters.test.ts      7 юнит-тестов
+      combat.ts               normalize, directionTo, isInMeleeArc, nearestWithin
+      combat.test.ts          17 юнит-тестов
       health.ts               healthRatio, healthBarColor, HEALTH_COLORS
       health.test.ts          8 юнит-тестов
       quest.ts                createQuestState, keeperMarker, keeperDialogue, acceptQuest,
@@ -74,53 +80,65 @@ docs/                         проектная и агентская доку�
 ### 3.1. Запуск
 
 1. `main.ts` импортирует `style.css` и вызывает `createGame('game')`; в dev-режиме игра публикуется как `window.__KNIGHT_QUEST__`.
-2. `createGame` создаёт `Phaser.Game` с `scene: [GameScene]`, размером 1280×720, `pixelArt: true`, `roundPixels: true`, `scale.mode = FIT`.
-3. Phaser вызывает `GameScene.create()`.
+2. `createGame` создаёт `Phaser.Game` с `scene: [SelectScene, GameScene]`, размером 1280×720, `pixelArt: true`, `roundPixels: true`, `scale.mode = FIT`.
+3. Phaser запускает первую сцену — `SelectScene.create()`.
 
-### 3.2. `GameScene.create()`
+### 3.2. `SelectScene.create()`
 
-1. `physics.resume()` — сцена переиспользуется после `scene.restart()`, физика могла быть на паузе.
-2. Сброс состояния забега: `quest = createQuestState()`, `location = 'tavern'`, `ratsLeft = RATS_TO_KILL`, `doorOpened = false`, `isOver = false`, `transitioning = false`, пустые `rats`, `ratColliders`, `locationObjects`; `facing = (0, 1)`, `pointerActive = false`, `nextAttackAt = 0`, `nearby = null`, `dialogueEffect = 'none'`.
-3. `createPlaceholderTextures(this)` — создаёт отсутствующие текстуры (повторный вызов безопасен).
-4. `setupInput()` — клавиши `W A S D E R`.
-5. `new Knight(this, TAVERN.spawn.x, TAVERN.spawn.y)` — рыцарь создаётся один раз и живёт весь забег (переходы между экранами его не пересоздают).
-6. `counterZone` — статическая зона размера стойки (`physics.add.existing(zone, true)`), постоянный коллайдер «рыцарь–зона»; в таверне `body.enable = true`, в подвале `false`.
-7. `createHud()`, `createPrompt()`, `new DialogueBox(this)` — постоянные элементы интерфейса.
-8. Подписка на `pointermove` и `pointerdown` (InputPlugin сцены сам снимает слушатели при shutdown/restart).
-9. `buildLocation('tavern', TAVERN.spawn)` и `cameras.main.fadeIn(180)`.
+1. Сбрасывает `chosen = false`, курсор — `default`, вызывает `createPlaceholderTextures(this)` (создаёт отсутствующие текстуры, повторный вызов безопасен), фон — `COLORS.background`.
+2. Рисует заголовок, подзаголовок, 4 карточки по `CHARACTER_IDS` (раскладка — `SELECT_SCREEN`) и подсказку. Карточка: прямоугольник-панель с `setInteractive({ useHandCursor: true })`, превью `TEXTURES[id]` с `origin (0.5, KNIGHT.originY)` и `previewScale`, номер-клавиша, имя и описание из `UI.characters[id]`, строки характеристик из `characterStats(id)` (HP, урон с множителем, скорость атаки, тип атаки).
+3. `pointerover` / `pointerout` меняют рамку и заливку панели (золотая рамка `#f0c04a` при наведении); `pointerdown` → `choose(id)`.
+4. Клавиши `ONE`–`FOUR` (`keyboard.addKey(...).once('down')`) → `choose(id)` с тем же id по индексу.
+5. `choose(id)`: при `chosen` выход (защита от двойного старта); `chosen = true`; `scene.start('Game', { character: id })`.
 
-### 3.3. Кадр (`update`)
+### 3.3. `GameScene.init()` и `create()`
 
-1. `JustDown(R)` → `scene.restart()` (работает в любой момент, в том числе в диалоге и после поражения).
-2. Если `isOver` или `transitioning` — выход.
-3. Если открыт диалог: скорость рыцаря обнуляется; `E` (`JustDown`) → `advanceDialogue()`; выход (движение, удар и взаимодействие отключены).
-4. Если мышь уже двигали/кликали — `updateFacing(pointer.x, pointer.y)`: вектор от рыцаря к курсору, `flipX` по знаку `x`.
-5. Горизонтальная и вертикальная оси из `WASD` → `knight.move()` (нормализация диагонали).
-6. `rat.think(knight.x, knight.y, now)` — скорость к рыцарю и разворот по горизонтали, если крыса жива и не оглушена (в таверне список `rats` пуст).
-7. `syncVisuals()` у рыцаря и живых крыс: `depth = y`, позиция тени и хпбара.
-8. `nearby = findInteractable()`: близость к точке разговора (таверна, `keeper`), к двери (таверна, `door`) или к лестнице (подвал, `exit`) в радиусе `INTERACT_RADIUS = 80 px`. Если что-то доступно — `showPrompt(label)`, иначе `hidePrompt()`.
-9. `JustDown(E)` при `nearby` → `interact(nearby)`.
+- `init(data)`: `character = isCharacterId(data?.character) ? data.character : 'knight'` (`isCharacterId` — из `systems/characters.ts`). Сцена переиспользуется при `restart`, поэтому `init` вызывается перед каждым `create()`.
+- `create()`:
+  1. `physics.resume()` — физика могла быть на паузе после поражения.
+  2. Сброс состояния забега: `quest = createQuestState()`, `location = 'tavern'`, `ratsLeft = RATS_TO_KILL`, `doorOpened = false`, `isOver = false`, `transitioning = false`, пустые `rats`, `ratColliders`, `fireballs`, `locationObjects`; `markerText = null`, `doorSprite = null`, `dialogueEffect = 'none'`, `nearby = null`, `facing = (0, 1)`, `pointerActive = false`, `nextAttackAt = 0`.
+  3. `createPlaceholderTextures(this)` — создаёт отсутствующие текстуры.
+  4. `setupInput()` — клавиши `W A S D E R Esc`.
+  5. `new Knight(this, TAVERN.spawn.x, TAVERN.spawn.y, this.character)` — герой создаётся один раз и живёт весь забег (переходы между экранами его не пересоздают); текстура — `TEXTURES[character]`, `stats = characterStats(character)`, `hp = stats.maxHp`.
+  6. `counterZone` — статическая зона размера стойки (`physics.add.existing(zone, true)`), постоянный коллайдер «герой–зона»; в таверне `body.enable = true`, в подвале `false`.
+  7. `createHud()`, `createPrompt()`, `new DialogueBox(this)` — постоянные элементы интерфейса.
+  8. Подписка на `pointermove` и `pointerdown` (InputPlugin сцены сам снимает слушатели при shutdown/restart).
+  9. `buildLocation('tavern', TAVERN.spawn)` и `cameras.main.fadeIn(180)`.
 
-### 3.4. Ввод
+### 3.4. Кадр (`update(time, delta)`)
 
-- **Клавиатура:** `KeyboardPlugin.addKey` для `W, A, S, D, E, R`; одноразовые нажатия читаются через `Phaser.Input.Keyboard.JustDown`.
-- **Мышь:** `pointermove` выставляет `pointerActive`; `pointerdown` (ЛКМ): если открыт диалог — `advanceDialogue()`; если идёт переход — игнор; если `isOver` — `scene.restart()`; иначе прицел и `tryAttack()`.
+1. `JustDown(Esc)` → `scene.start('Select')` (работает в любой момент, в том числе в диалоге и после поражения).
+2. `JustDown(R)` → `scene.restart({ character: this.knight.character })` (тот же герой; работает в любой момент, в том числе в диалоге и после поражения).
+3. Если `isOver` или `transitioning` — выход.
+4. Если открыт диалог: скорость героя обнуляется; `E` (`JustDown`) → `advanceDialogue()`; выход (движение, атака и взаимодействие отключены; огненные шары в полёте замирают).
+5. Если мышь уже двигали/кликали — `updateFacing(pointer.x, pointer.y)`: вектор от героя к курсору, `flipX` по знаку `x`.
+6. Горизонтальная и вертикальная оси из `WASD` → `knight.move()` (нормализация диагонали).
+7. `rat.think(knight.x, knight.y, now)` — скорость к герою и разворот по горизонтали, если крыса жива и не оглушена (в таверне список `rats` пуст).
+8. `updateFireballs(now, delta)` — движение огненных шаров и проверка попаданий/границ/времени жизни.
+9. `syncVisuals()` у героя и живых крыс: `depth = y`, позиция тени и хпбара.
+10. `nearby = findInteractable()`: близость к точке разговора (таверна, `keeper`), к двери (таверна, `door`) или к лестнице (подвал, `exit`) в радиусе `INTERACT_RADIUS = 80 px`. Если что-то доступно — `showPrompt(label)`, иначе `hidePrompt()`.
+11. `JustDown(E)` при `nearby` → `interact(nearby)`.
+
+### 3.5. Ввод
+
+- **Клавиатура:** `KeyboardPlugin.addKey` для `W, A, S, D, E, R, Esc`; одноразовые нажатия читаются через `Phaser.Input.Keyboard.JustDown`.
+- **Мышь:** `pointermove` выставляет `pointerActive`; `pointerdown` (ЛКМ): если открыт диалог — `advanceDialogue()`; если идёт переход — игнор; если `isOver` — `scene.restart({ character: knight.character })`; иначе прицел и `tryAttack()`.
 - Координаты курсора (`pointer.x/y`) совпадают с мировыми, потому что камера неподвижна и не скроллится.
 
-### 3.5. Локации и переходы
+### 3.6. Локации и переходы
 
 - `LocationId = 'tavern' | 'basement'`. `buildLocation(location, spawn)`:
-  1. `clearLocation()` — уничтожает живых/умирающих крыс (`rats`), все коллайдеры крыс (`ratColliders`), убивает твины и уничтожает все объекты текущей локации (`locationObjects`: пол, стены, стойка, тавернщик, маркер, дверь, лестница, баннер); сбрасывает ссылки `markerText`, `doorSprite`.
+  1. `clearLocation()` — `clearFireballs()`, уничтожает живых/умирающих крыс (`rats`), все коллайдеры крыс (`ratColliders`), убивает твины и уничтожает все объекты текущей локации (`locationObjects`: пол, стены, стойка, тавернщик, маркер, дверь, лестница, баннер); сбрасывает ссылки `markerText`, `doorSprite`.
   2. `buildRoom(isTavern)` — сетка 16×11: пол (`tavern-floor` / `floor`) с шахматным tint’ом, стены (`tavern-wall` / `wall`) с `origin (0.5, 1)` и `depth = нижняя граница клетки`; `physics.world.setBounds` = внутренняя область 14×9 клеток.
   3. Включает/выключает тело `counterZone` в зависимости от локации.
   4. `knight.body.reset(spawn.x, spawn.y)`, скорость 0, сброс tint и таймера неуязвимости, `syncVisuals()`.
   5. `buildTavern()` — стойка (`bar-counter`, `origin (0.5, 1)`, `depth = нижняя граница стойки`), тавернщик (`keeper`, `origin (0.5, 20/24)`, `depth = y`), маркер (`!`/`?`, `depth = toast`, покачивание твином), дверь (`door-closed` или `door-open` при `doorOpened`, `origin (0.5, 1)`, `depth = y + 4`, то есть поверх стены нижнего ряда), `refreshKeeperMarker()`.
-  6. `buildBasement()` — лестница (`stairs-up`, `depth = y + 4`), затем `ratsLeft` крыс в точках `BASEMENT.ratSpawns` с коллайдерами «крыса–рыцарь» (колбэк → `handleContact`, иначе отдельный overlap не срабатывает после расталкивания тел) и коллайдерами «крыса–крыса».
+  6. `buildBasement()` — лестница (`stairs-up`, `depth = y + 4`), затем `ratsLeft` крыс в точках `BASEMENT.ratSpawns` с коллайдерами «крыса–герой» (колбэк → `handleContact`, иначе отдельный overlap не срабатывает после расталкивания тел) и коллайдерами «крыса–крыса».
   7. `refreshHud()`.
 - `transitionTo(destination)`: `transitioning = true`, скрыть промпт, обнулить скорость, `camera.fadeOut(160)`; по событию `FADE_OUT_COMPLETE` — `buildLocation(destination, spawn)`, `camera.fadeIn(180)`, `transitioning = false`. Точка появления: подвал — `BASEMENT.spawnFromTavern` (616, 547), таверна — `TAVERN.spawnFromBasement` (та же точка у двери).
 - Переход в подвал возможен только через дверь с ключом; обратно — через лестницу в любой момент.
 
-### 3.6. Взаимодействия, диалог и квест
+### 3.7. Взаимодействия, диалог и квест
 
 - Чистый автомат квеста — `systems/quest.ts`: `QuestState { stage, hasKey, hasAle }`, стадии `notStarted → accepted → ratsKilled → done`; `keeperMarker(quest)` → `'exclamation' | 'question' | 'none'`; `keeperDialogue(quest)` → `'offer' | 'waiting' | 'reward' | 'thanks'`; переходы `acceptQuest` (даёт ключ), `markRatsKilled`, `serveAle` (даёт эль) — идемпотентны и срабатывают только из ожидаемой стадии; `canOpenBasementDoor(quest) = quest.hasKey`.
 - `interact('keeper')` → `startDialogue(keeperDialogue(quest))`: `DialogueBox.open(UI.speakerKeeper, KEEPER_DIALOGUES[id])`, запоминается эффект (`offer → acceptQuest`, `reward → serveAle`, иначе `none`).
@@ -129,16 +147,19 @@ docs/                         проектная и агентская доку�
 - `interact('exit')` → `transitionTo('tavern')`.
 - `handleRatDied`: `ratsLeft = max(0, ratsLeft - 1)`; при `ratsLeft === 0` — `markRatsKilled(quest)`, и если стадия изменилась, `showQuestComplete()` (баннер «Квест выполнен», fade-in, затухание через ~2,4 с, уничтожение); `refreshHud()`.
 
-### 3.7. Бой
+### 3.8. Бой
 
-- `tryAttack()`: проверка кулдауна → `spawnSlashEffect()` → для каждой живой крысы `isInMeleeArc(...)` → `rat.takeHit(34, knight.x, knight.y, now)`.
+- `tryAttack()`: проверка `isOver` и кулдауна `knight.stats.cooldownMs` → `nextAttackAt = now + cooldownMs`.
+  - `attackKind === 'melee'` (рыцарь, двуручник, плут): `spawnSlashEffect()` → для каждой живой крысы `isInMeleeArc(...)` → `rat.takeHit(stats.damage, …)`; при попадании хотя бы по одной — тряска камеры.
+  - `attackKind === 'fireball'` (маг): `spawnFireball(stats.damage)` — спрайт `fireball` в точке `knight + facing * FIREBALL.spawnOffset` по x и `knight.y − FIREBALL.chestOffset + facing.y * spawnOffset` по y, скорость `facing * FIREBALL.speed`, `expiresAt = now + FIREBALL.lifetimeMs`, объект `{ sprite, x, y, vx, vy, damage, expiresAt }` добавляется в `fireballs`.
+- `updateFireballs(now, deltaMs)`: `dt = min(deltaMs, 50) / 1000`; для каждого шара — сдвиг `(x, y)`, поиск ближайшей живой крысы в радиусе `FIREBALL.hitRadius` через `nearestWithin` → `target.takeHit(damage, shot.x, shot.y, now)`, тряска, спрайт уничтожается; иначе при `now >= expiresAt` или выходе за `physics.world.bounds` — спрайт уничтожается; оставшиеся шары двигают спрайт (`setDepth(y)`) и остаются в `fireballs`. `clearFireballs()` уничтожает спрайты и очищает массив (вызывается в `clearLocation` и `showDefeat`).
 - `takeHit`: уменьшение HP и обновление хпбара, оглушение 160 мс, отбрасывание 240 px/с, белая вспышка (`setTintFill`, снятие через 70 мс), при HP ≤ 0 — `die()`.
 - `die()`: `alive = false`, `body.enable = false`, тень удаляется, хпбар плавно гаснет (120 мс) и уничтожается, вызывается `onDeath` → `handleRatDied`, твин «сплющивания» и `destroy()`.
-- `handleContact(rat)` (колбэк коллайдера «крыса–рыцарь»): игнор при `isOver`, `transitioning`, мёртвой крысе или активных i-frames; `knight.takeDamage(15)`, `invulnerableUntil = now + 750`, красная вспышка на 140 мс, тряска камеры, `refreshHud()`; при HP ≤ 0 — `showDefeat()`. У рыцаря `body.pushable = false`, поэтому крысы упираются в него и кусают на месте, а не толкают по комнате.
+- `handleContact(rat)` (колбэк коллайдера «крыса–герой»): игнор при `isOver`, `transitioning`, мёртвой крысе или активных i-frames; `knight.takeDamage(RAT.contactDamage)`, `invulnerableUntil = now + KNIGHT.invulnerableMs`, красная вспышка на 140 мс, тряска камеры, `refreshHud()`; при HP ≤ 0 — `showDefeat()`. У героя `body.pushable = false`, поэтому крысы упираются в него и кусают на месте, а не толкают по комнате.
 
-### 3.8. Поражение и рестарт
+### 3.9. Поражение и рестарт
 
-`showDefeat()` ставит `isOver = true`, ставит физику на паузу, обнуляет скорости, скрывает промпт, рисует затемнение и тексты «Вы пали...» / «R или клик — сыграть ещё раз» на глубинах `overlay` и `overlay + 1`. Рестарт: `R` в `update` или клик в `handlePointerDown` → `scene.restart()`; `create()` заново сбрасывает состояние и собирает таверну.
+`showDefeat()` ставит `isOver = true`, очищает огненные шары (`clearFireballs()`), ставит физику на паузу, обнуляет скорости, скрывает промпт, рисует затемнение и тексты «Вы пали...» / «R или клик — сыграть ещё раз» / «Esc — выбрать другого героя» на глубинах `overlay` и `overlay + 1`. Рестарт: `R` в `update` или клик в `handlePointerDown` → `scene.restart({ character })` (тот же герой); `Esc` → `scene.start('Select')` (сцена выбирает героя заново); `create()` заново сбрасывает состояние и собирает таверну.
 
 ## 4. Система координат и 3/4-рендеринг
 
@@ -174,19 +195,21 @@ sprite.rotation = angle
 
 и центр дуги совпадает с «грудью» рыцаря `(knight.x, knight.y − 12)`; радиус дуги 28 логических px = 84 px, что согласовано с дальностью удара 92 px.
 
+`nearestWithin(origin, candidates, radius)` (огненный шар): возвращает ближайшего кандидата в радиусе `radius` (включительно) или `null`; при равных расстояниях побеждает первый в списке; кандидаты без `x/y` не рассматриваются. Используется для выбора цели шара среди живых крыс.
+
 ## 6. Состояние и рестарт
 
-- Состояние забега живёт в полях сцены: `quest` (стадия, ключ, эль), `location`, `ratsLeft`, `doorOpened`, `rats`, `isOver`, `transitioning`, `nextAttackAt`, `knight.hp` / `invulnerableUntil`, таймеры и твины сцены. Глобального стора и сохранений нет.
-- После `scene.restart()` Phaser переиспользует экземпляр сцены и вызывает `create()`; поэтому все поля сбрасываются в начале `create()`.
+- Состояние забега живёт в полях сцены: `character`, `quest` (стадия, ключ, эль), `location`, `ratsLeft`, `doorOpened`, `rats`, `fireballs`, `isOver`, `transitioning`, `nextAttackAt`, `knight.hp` / `invulnerableUntil`, таймеры и твины сцены. Глобального стора и сохранений нет; `SelectScene` хранит только флаг `chosen` и передаёт `character` при старте `GameScene`.
+- После `scene.restart(...)` Phaser переиспользует экземпляр сцены, вызывает `init(data)` и `create()`; поэтому все поля сбрасываются в начале `create()`, а герой берётся из `this.character`.
 - Таймеры и твины сцены (`time.delayedCall`, `tweens.add`) автоматически очищаются при shutdown сцены; колбэки дополнительно проверяют `active`/`alive` у объектов.
 - При смене локации (`clearLocation`) явно уничтожаются коллайдеры крыс и твины объектов локации, чтобы накопление сущностей не росло; `counterZone` и её коллайдер создаются один раз.
 
 ## 7. Тестирование
 
-- **Юнит-тесты (Vitest, Node):** `src/game/systems/*.test.ts` — чистая математика, здоровье и квест; сейчас 34 теста в трёх файлах (`combat.test.ts` — 13, `health.test.ts` — 8, `quest.test.ts` — 13). Запуск: `npm.cmd run test`.
+- **Юнит-тесты (Vitest, Node):** `src/game/systems/*.test.ts` — чистая математика, характеристики героев, здоровье и квест; сейчас 45 тестов в четырёх файлах (`combat.test.ts` — 17, `characters.test.ts` — 7, `health.test.ts` — 8, `quest.test.ts` — 13). Запуск: `npm.cmd run test`.
 - **Статическая проверка:** `tsc --noEmit` (strict), ESLint, Prettier.
 - **Ручная проверка в браузере:** dev-сервер + чек-лист из `docs/ai/skills/playtest/SKILL.md`.
-- **Отладка и скриптовые проверки:** в dev-режиме `main.ts` публикует игру как `window.__KNIGHT_QUEST__` (в production отсутствует), сцена доступна как `scene.getScene('Game')`; методика и фактические прогоны — в `docs/testing.md` §5.
+- **Отладка и скриптовые проверки:** в dev-режиме `main.ts` публикует игру как `window.__KNIGHT_QUEST__` (в production отсутствует), сцены доступны как `scene.getScene('Select')` и `scene.getScene('Game')`; методика и фактические прогоны — в `docs/testing.md` §5.
 - **Сборка:** `vite build` → `dist/`; `base: './'` позволяет хостить из подкаталога. Phaser даёт чанк ~1.2 МБ (≈320 КБ gzip); лимит предупреждения в `vite.config.ts` поднят до 1600 КБ.
 
 ## 8. Модель локаций и будущее расширение (план)
@@ -210,6 +233,6 @@ src/game/
 ## 9. Соглашения об именовании
 
 - Файлы классов — `PascalCase.ts` (`Knight.ts`, `Rat.ts`, `GameScene.ts`, `DialogueBox.ts`), модули функций — `camelCase.ts` (`combat.ts`, `health.ts`, `quest.ts`).
-- Ключи текстур — `kebab-case` или простое слово (`floor`, `wall`, `tavern-floor`, `knight`, `rat`, `keeper`, `bar-counter`, `door-closed`, `door-open`, `stairs-up`, `key-icon`, `mug-icon`, `slash`); при добавлении реальных ассетов — единый префикс (`tile-floor`, `sprite-knight`).
+- Ключи текстур — `kebab-case` или простое слово (`floor`, `wall`, `tavern-floor`, `knight`, `greatsword`, `rogue`, `wizard`, `fireball`, `rat`, `keeper`, `bar-counter`, `door-closed`, `door-open`, `stairs-up`, `key-icon`, `mug-icon`, `slash`); id героя совпадает с ключом его текстуры (`TEXTURES[id]`); при добавлении реальных ассетов — единый префикс (`tile-floor`, `sprite-knight`).
 - Сцены — суффикс `Scene`; константы — `UPPER_SNAKE_CASE`; экспортируемые типы — `PascalCase`.
 - Импорты только типов — `import type ...` (правило ESLint `consistent-type-imports`).

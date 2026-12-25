@@ -1,6 +1,6 @@
 # Ассеты: пайплайн, реестр, лицензии
 
-- **Версия:** 0.2 (2026-12-24)
+- **Версия:** 0.3 (2026-12-25)
 - **Правила:** `docs/ai/rules/assets-and-licenses.md`; **скилл:** `docs/ai/skills/art-pipeline/SKILL.md`; **инструменты:** `docs/tooling.md`.
 - **Текущая стадия:** плейсхолдеры кодом; CC0-пак Kenney Tiny Dungeon вендорен и ждёт подключения (M2); AI-спрайты — M4.
 
@@ -12,7 +12,7 @@
 | 2. CC0-паки | Kenney Tiny Dungeon в `public/assets/vendor/kenney-tiny-dungeon/` | Файлы в репозитории, в игре ещё не подключены | M4: часть → AI-спрайты (если решим) |
 | 3. AI-спрайты | Внешний генератор или локальный (ComfyUI/InvokeAI) — решение на M4 | Не начата | — |
 
-Ключи текстур (`TEXTURES` в `placeholders.ts`) — стабильный интерфейс: `floor`, `wall`, `tavern-floor`, `tavern-wall`, `shadow`, `knight`, `rat`, `keeper`, `bar-counter`, `door-closed`, `door-open`, `stairs-up`, `slash`, `key-icon`, `mug-icon`. При замене графики меняется только источник текстуры (загрузчик/маппинг), геймплейный код ключей не трогаем. Ключ `slime` удалён в M1 вместе с заменой слизней на крыс (`rat`).
+Ключи текстур (`TEXTURES` в `placeholders.ts`) — стабильный интерфейс: `floor`, `wall`, `tavern-floor`, `tavern-wall`, `shadow`, `knight`, `greatsword`, `rogue`, `wizard`, `fireball`, `rat`, `keeper`, `bar-counter`, `door-closed`, `door-open`, `stairs-up`, `slash`, `key-icon`, `mug-icon`. Ключи героев совпадают с id из `CHARACTERS` (`TEXTURES[id]`). При замене графики меняется только источник текстуры (загрузчик/маппинг), геймплейный код ключей не трогаем. Ключ `slime` удалён в M1 вместе с заменой слизней на крыс (`rat`).
 
 ## 2. Реестр ассетов
 
@@ -20,7 +20,7 @@
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `kenney-tiny-dungeon` | `public/assets/vendor/kenney-tiny-dungeon/tilemap_packed.png`, `tilemap.png`, `Tilesheet.txt` | Kenney (www.kenney.nl) | CC0 1.0 | https://kenney.nl/assets/tiny-dungeon | не обязательна (указываем) | 2026-12-23, agent | Tiny Dungeon 1.0 (05-07-2022), 130+ ассетов, тайл 16×16; `tilemap_packed.png` 192×176 (12×11 тайлов, без зазоров), `tilemap.png` — с зазорами 1 px (для Tiled) |
 | `project-favicon` | `public/favicon.svg` | проект (сгенерировано агентом) | собственная графика | — | — | 2026-12-23, agent | Щит с мечом, SVG, 32×32 viewBox |
-| `placeholders-code` | `src/game/art/placeholders.ts` (не файлы) | проект (код) | собственная графика | — | — | 2026-12-23, agent; обновлено 2026-12-24 | Процедурные текстуры: `floor`, `wall`, `tavern-floor`, `tavern-wall`, `shadow`, `knight`, `rat`, `keeper`, `bar-counter`, `door-closed`, `door-open`, `stairs-up`, `slash`, `key-icon`, `mug-icon`; временные до M2 |
+| `placeholders-code` | `src/game/art/placeholders.ts` (не файлы) | проект (код) | собственная графика | — | — | 2026-12-23, agent; обновлено 2026-12-24, 2026-12-25 | Процедурные текстуры: `floor`, `wall`, `tavern-floor`, `tavern-wall`, `shadow`, `knight`, `greatsword`, `rogue`, `wizard`, `fireball`, `rat`, `keeper`, `bar-counter`, `door-closed`, `door-open`, `stairs-up`, `slash`, `key-icon`, `mug-icon`; временные до M2 |
 
 Рядом с вендорным паком лежат `LICENSE.txt` и `SOURCE.md` с той же информацией.
 
@@ -39,7 +39,8 @@
 | --- | --- | --- | --- |
 | Пол | 16×16 | 48×48 | Тайл замощается, `depth = 0`; шахматный оттенок через tint |
 | Стена | 16×24 | 48×72 | `origin (0.5, 1)` в низу клетки; верхняя грань выступает на 24 px |
-| Рыцарь | 18×24 | 54×72 | `originY = 20/24 ≈ 0.833`; хитбокс 28×14 у ступней |
+| Герой (`knight`, `greatsword`, `rogue`, `wizard`) | 18×24 | 54×72 | `originY = 20/24 ≈ 0.833`; хитбокс 28×14 у ступней; на экране выбора превью в ×2 |
+| Огненный шар (`fireball`) | 10×10 | 30×30 | Снаряд мага; логический спрайт 10×10 (как иконка кружки), летит по `FIREBALL` |
 | Тавернщик (`keeper`) | 18×24 | 54×72 | `originY = 20/24`; стоит за стойкой, без физики |
 | Крыса (`rat`) | 16×10 | 48×30 | `originY = 0.84`; хитбокс 24×14; разворот по горизонтали к цели |
 | Пол таверны / подвала | 16×16 | 48×48 | Тайл замощается, `depth = 0`; шахматный оттенок через tint |
@@ -81,6 +82,6 @@
 
 ## 7. Лицензионные итоги
 
-- Код игры: лицензия не выбрана (открытый вопрос в `docs/answers.md`).
+- Код игры: проприетарная лицензия (все права защищены), © 2026 Hugo O'Brien, Vain Labor — см. `LICENSE` и `docs/decisions/0005-proprietary-license.md`.
 - Ассеты в `public/assets/vendor/kenney-tiny-dungeon/`: CC0 1.0 — можно использовать в личных, образовательных и коммерческих проектах без указания автора; мы указываем автора добровольно.
 - Инструменты (ImageMagick, Tiled, GIMP, FFmpeg, Pixelorama) — см. `docs/tooling.md`; их лицензии не распространяются на созданные с их помощью файлы.

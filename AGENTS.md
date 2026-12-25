@@ -1,6 +1,6 @@
 # AGENTS.md — точка входа для ИИ-агентов
 
-**Knight Quest** (рабочее название) — браузерная 2D-игра с видом 3/4: рыцарь с мечом исследует комнаты подземелья и рубит врагов.
+**Knight Quest** (рабочее название) — браузерная 2D-игра с видом 3/4: на экране выбора героя выбирается один из четырёх бойцов (рыцарь с мечом и щитом, двуручник, плут с кинжалами, маг с огненным шаром), который исследует таверну и подвал и рубит крыс.
 Стек: **Phaser 3.90 + TypeScript 5.9 (strict) + Vite 8**, тесты Vitest, линтер ESLint + Prettier.
 
 Этот файл читается первым. Остальную документацию подключай по необходимости, а не целиком.
@@ -53,12 +53,13 @@ npm.cmd run check          # typecheck + lint + test + build — обязате�
 
 ```
 src/main.ts                 вход: стили + createGame('game')
-src/game/constants.ts       все настройки, раскладка комнаты, TAVERN/BASEMENT, KNIGHT/RAT
-src/game/createGame.ts      конфиг Phaser
-src/game/scenes/GameScene.ts  сцена игры: экраны «таверна» и «подвал», квест, бой, HUD
-src/game/entities/          Knight, Rat (спрайты с физикой и хпбарами)
-src/game/systems/           чистая логика без Phaser (combat.ts, health.ts, quest.ts + тесты)
-src/game/art/placeholders.ts процедурные плейсхолдер-текстуры
+src/game/constants.ts       все настройки, раскладка комнаты, TAVERN/BASEMENT, KNIGHT/RAT, CHARACTERS, FIREBALL, SELECT_SCREEN
+src/game/createGame.ts      конфиг Phaser (сцены: SelectScene → GameScene)
+src/game/scenes/SelectScene.ts выбор героя: 4 карточки, клик или клавиши 1–4
+src/game/scenes/GameScene.ts  сцена игры: экраны «таверна» и «подвал», квест, бой (сектор и огненный шар), HUD
+src/game/entities/          Knight (герой по id), Rat (спрайты с физикой и хпбарами)
+src/game/systems/           чистая логика без Phaser (combat.ts, characters.ts, health.ts, quest.ts + тесты)
+src/game/art/placeholders.ts процедурные плейсхолдер-текстуры (включая 4 героев и fireball)
 src/game/ui/                DialogueBox.ts, HealthBar.ts, strings.ts (все тексты)
 public/assets/              ассеты (vendor/kenney-tiny-dungeon — CC0)
 docs/                       вся проектная и агентская документация

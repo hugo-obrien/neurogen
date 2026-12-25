@@ -9,5 +9,6 @@
 | [0003](0003-tooling-winget.md) | Open-source инструменты ставятся в систему через winget | Принято (2026-12-23) |
 | [0004](0004-three-quarter-view-rendering.md) | Рендеринг 3/4-вида: комната на экран, точка-«ноги», depth = y | Принято (2026-12-23) |
 | [0005](0005-proprietary-license.md) | Проприетарная лицензия на код игры (© Hugo O'Brien, Vain Labor) | Принято (2026-12-25) |
+| [0006](0006-character-select.md) | Выбор героя перед таверной: `SelectScene`, `CHARACTERS`, огненный шар мага | Принято (2026-12-25) |
 
 Шаблон нового ADR: `docs/ai/templates/adr.md`. Порядок: скопировать шаблон в `NNNN-kebab-case-title.md`, заполнить, добавить строку в таблицу выше.

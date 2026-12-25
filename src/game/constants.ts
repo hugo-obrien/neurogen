@@ -46,7 +46,6 @@ export const INTERACT_RADIUS = 80;
 
 export const KNIGHT = {
   speed: 250,
-  maxHp: 100,
   /** Physics hitbox covers only the feet, so the knight can walk "behind" upper walls. */
   bodyWidth: 28,
   bodyHeight: 14,
@@ -63,6 +62,58 @@ export const KNIGHT = {
   hpBarWidth: 56,
   hpBarHeight: 8,
   hpBarOffsetY: 70,
+} as const;
+
+/**
+ * Playable heroes. Damage and cooldown are derived from the base
+ * `KNIGHT.attackDamage` / `KNIGHT.attackCooldownMs` in `systems/characters.ts`.
+ * Texture keys match the hero ids (`TEXTURES[id]`).
+ */
+export const CHARACTERS = {
+  knight: { maxHp: 100, damageMultiplier: 1, attackSpeedMultiplier: 1, attackKind: 'melee' },
+  greatsword: {
+    maxHp: 75,
+    damageMultiplier: 1.5,
+    attackSpeedMultiplier: 1,
+    attackKind: 'melee',
+  },
+  rogue: { maxHp: 65, damageMultiplier: 0.75, attackSpeedMultiplier: 2, attackKind: 'melee' },
+  wizard: { maxHp: 50, damageMultiplier: 1.25, attackSpeedMultiplier: 1, attackKind: 'fireball' },
+} as const;
+
+export type CharacterId = keyof typeof CHARACTERS;
+
+/** Display order on the character-select screen. */
+export const CHARACTER_IDS: readonly CharacterId[] = ['knight', 'greatsword', 'rogue', 'wizard'];
+
+/** Wizard fireball: flies straight along the aim direction until it hits a rat, leaves the room or expires. */
+export const FIREBALL = {
+  speed: 440,
+  lifetimeMs: 1200,
+  spawnOffset: 26,
+  /** Projectile spawns at chest height above the feet point, like the slash arc. */
+  chestOffset: 12,
+  hitRadius: 28,
+} as const;
+
+/** Layout of the character-select screen (screen pixels). */
+export const SELECT_SCREEN = {
+  titleY: 56,
+  subtitleY: 104,
+  cardsTop: 148,
+  cardWidth: 268,
+  cardHeight: 432,
+  cardGap: 20,
+  badgeInsetX: 18,
+  badgeInsetY: 14,
+  previewOffsetY: -70,
+  previewScale: 2,
+  nameOffsetY: -24,
+  taglineOffsetY: 4,
+  taglineWrapWidth: 236,
+  statsOffsetY: 72,
+  statsLineSpacing: 28,
+  hintY: 676,
 } as const;
 
 export const RAT = {

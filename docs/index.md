@@ -14,18 +14,18 @@
 
 | Документ | О чём |
 | --- | --- |
-| [`game-design.md`](game-design.md) | Концепция, столпы, управление, боевая система, комнаты, рамки среза, арт-дирекшн |
+| [`game-design.md`](game-design.md) | Концепция, столпы, управление, герои и боевая система, огненный шар, комнаты, рамки среза, арт-дирекшн |
 | [`roadmap.md`](roadmap.md) | Этапы M0–M5, чек-листы, критерии выхода; текущий приоритет |
 | [`answers.md`](answers.md) | Ответы пользователя, допущения по умолчанию, открытые вопросы |
 | [`workflow.md`](workflow.md) | Цикл задачи, git, матрица «что менять → что обновить», DoR/DoD, формат отчёта |
 | [`testing.md`](testing.md) | Уровни проверки, юнит-тесты, плейтест, регрессионный чек-лист |
-| [`decisions/README.md`](decisions/README.md) | Реестр ADR; [0001 стек](decisions/0001-tech-stack.md), [0002 пайплайн графики](decisions/0002-placeholder-first-art.md), [0003 инструменты](decisions/0003-tooling-winget.md), [0004 рендеринг 3/4](decisions/0004-three-quarter-view-rendering.md), [0005 проприетарная лицензия](decisions/0005-proprietary-license.md) |
+| [`decisions/README.md`](decisions/README.md) | Реестр ADR; [0001 стек](decisions/0001-tech-stack.md), [0002 пайплайн графики](decisions/0002-placeholder-first-art.md), [0003 инструменты](decisions/0003-tooling-winget.md), [0004 рендеринг 3/4](decisions/0004-three-quarter-view-rendering.md), [0005 проприетарная лицензия](decisions/0005-proprietary-license.md), [0006 выбор героя](decisions/0006-character-select.md) |
 
 ## Техническая документация
 
 | Документ | О чём |
 | --- | --- |
-| [`architecture.md`](architecture.md) | Устройство кода M0, поток выполнения, координаты и 3/4-рендеринг, боевая математика, план M1 |
+| [`architecture.md`](architecture.md) | Устройство кода, сцены `Select` и `Game`, поток выполнения, координаты и 3/4-рендеринг, боевая математика, план развития |
 | [`tooling.md`](tooling.md) | Анализ инструментов, npm-зависимости, установленные системные инструменты, пути и команды |
 | [`assets.md`](assets.md) | Пайплайн ассетов (плейсхолдеры → CC0 → AI), реестр, лицензии, спецификации, звук |
 | [`deployment.md`](deployment.md) | GitHub Actions, CI, деплой на GitHub Pages (статус и как включить), альтернативы, облачная разработка с OpenCode |

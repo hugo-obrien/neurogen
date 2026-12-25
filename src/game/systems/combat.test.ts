@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { directionTo, isInMeleeArc, normalize } from './combat';
+import { directionTo, isInMeleeArc, nearestWithin, normalize } from './combat';
 
 const DEG = Math.PI / 180;
 
@@ -70,5 +70,32 @@ describe('isInMeleeArc', () => {
 
   it('returns false for a non-positive range', () => {
     expect(isInMeleeArc(origin, facing, { x: 1, y: 0 }, 0, halfAngle)).toBe(false);
+  });
+});
+
+describe('nearestWithin', () => {
+  const origin = { x: 0, y: 0 };
+
+  it('returns the closest candidate inside the radius', () => {
+    const near = { x: 3, y: 4, id: 'near' };
+    const far = { x: 10, y: 0, id: 'far' };
+    expect(nearestWithin(origin, [far, near], 20)).toBe(near);
+  });
+
+  it('prefers the first candidate on a tie', () => {
+    const first = { x: 5, y: 0, id: 'first' };
+    const second = { x: 0, y: 5, id: 'second' };
+    expect(nearestWithin(origin, [first, second], 10)).toBe(first);
+  });
+
+  it('includes a candidate exactly on the radius', () => {
+    const edge = { x: 3, y: 4, id: 'edge' };
+    expect(nearestWithin(origin, [edge], 5)).toBe(edge);
+  });
+
+  it('returns null when nothing is in range or the list is empty', () => {
+    expect(nearestWithin(origin, [{ x: 3, y: 4 }], 4.9)).toBeNull();
+    expect(nearestWithin(origin, [], 10)).toBeNull();
+    expect(nearestWithin(origin, [{ x: 1, y: 0 }], 0)).toBeNull();
   });
 });

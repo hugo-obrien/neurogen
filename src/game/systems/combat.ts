@@ -48,3 +48,24 @@ export function isInMeleeArc(
   // Small epsilon guards against floating-point error on the cone border.
   return cosine >= Math.cos(halfAngleRad) - 1e-9;
 }
+
+/** Closest candidate within `radius` of `origin` (ties keep the first one), or null. */
+export function nearestWithin<T extends Vec2>(
+  origin: Vec2,
+  candidates: readonly T[],
+  radius: number,
+): T | null {
+  const maxSq = radius * radius;
+  let nearest: T | null = null;
+  let bestSq = Infinity;
+  for (const candidate of candidates) {
+    const dx = candidate.x - origin.x;
+    const dy = candidate.y - origin.y;
+    const distanceSq = dx * dx + dy * dy;
+    if (distanceSq <= maxSq && distanceSq < bestSq) {
+      bestSq = distanceSq;
+      nearest = candidate;
+    }
+  }
+  return nearest;
+}

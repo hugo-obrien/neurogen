@@ -8,8 +8,8 @@ import { PIXEL_SCALE } from '../constants';
  * until real CC0 / AI-generated sprites replace these keys.
  *
  * Texture keys produced here: floor, wall, tavern-floor, tavern-wall, shadow,
- * knight, rat, keeper, bar-counter, door-closed, door-open, stairs-up, slash,
- * key-icon, mug-icon.
+ * knight, greatsword, rogue, wizard, fireball, rat, keeper, bar-counter,
+ * door-closed, door-open, stairs-up, slash, key-icon, mug-icon.
  */
 
 export const TEXTURES = {
@@ -19,6 +19,10 @@ export const TEXTURES = {
   tavernWall: 'tavern-wall',
   shadow: 'shadow',
   knight: 'knight',
+  greatsword: 'greatsword',
+  rogue: 'rogue',
+  wizard: 'wizard',
+  fireball: 'fireball',
   rat: 'rat',
   keeper: 'keeper',
   barCounter: 'bar-counter',
@@ -200,6 +204,262 @@ function paintKnight(ctx: CanvasRenderingContext2D): void {
   px(ctx, 8, 6, 4, 1, c.visor);
   // Lower rim.
   px(ctx, 6, 7, 7, 1, c.steelDark);
+}
+
+function paintGreatsword(ctx: CanvasRenderingContext2D): void {
+  const c = {
+    steel: '#c7d0dc',
+    steelLight: '#eef3fa',
+    steelDark: '#8e99aa',
+    steelDeep: '#5e6878',
+    tabard: '#a8323e',
+    tabardDark: '#7a2130',
+    gold: '#f0c04a',
+    leather: '#5a3d2b',
+    leatherDark: '#2c1d14',
+    plume: '#e05252',
+    plumeDark: '#b23a3a',
+    blade: '#e8eef7',
+    bladeShade: '#aab7c9',
+  };
+
+  // Legs: steel greaves and heavy boots.
+  px(ctx, 6, 15, 3, 5, c.steelDark);
+  px(ctx, 10, 15, 3, 5, c.steelDark);
+  px(ctx, 6, 15, 1, 5, c.steel);
+  px(ctx, 10, 15, 1, 5, c.steel);
+  px(ctx, 5, 20, 4, 3, c.leather);
+  px(ctx, 10, 20, 4, 3, c.leather);
+  px(ctx, 5, 23, 4, 1, c.leatherDark);
+  px(ctx, 10, 23, 4, 1, c.leatherDark);
+
+  // Torso: crimson surcoat with a steel chest plate, gold emblem and belt.
+  px(ctx, 5, 8, 9, 7, c.tabard);
+  px(ctx, 5, 8, 1, 7, c.tabardDark);
+  px(ctx, 13, 8, 1, 7, c.tabardDark);
+  px(ctx, 6, 8, 7, 2, c.steel);
+  px(ctx, 6, 8, 7, 1, c.steelLight);
+  px(ctx, 12, 9, 1, 1, c.steelDark);
+  px(ctx, 8, 10, 3, 2, c.gold);
+  px(ctx, 9, 10, 1, 2, c.tabardDark);
+  px(ctx, 5, 14, 9, 1, c.gold);
+  px(ctx, 9, 14, 1, 1, c.leatherDark);
+
+  // Heavy pauldrons.
+  px(ctx, 3, 7, 4, 3, c.steel);
+  px(ctx, 3, 7, 4, 1, c.steelLight);
+  px(ctx, 3, 10, 4, 1, c.steelDark);
+  px(ctx, 11, 7, 4, 3, c.steel);
+  px(ctx, 12, 7, 3, 1, c.steelLight);
+  px(ctx, 11, 10, 4, 1, c.steelDark);
+
+  // Arms wrapped around the two-handed grip.
+  px(ctx, 4, 10, 2, 4, c.steelDark);
+  px(ctx, 12, 10, 2, 4, c.steelDark);
+  px(ctx, 11, 13, 3, 2, c.leather);
+  px(ctx, 12, 15, 3, 1, c.leatherDark);
+
+  // Greatsword: wide blade held upright on the right side.
+  px(ctx, 14, 0, 1, 1, '#ffffff');
+  px(ctx, 13, 1, 3, 11, c.blade);
+  px(ctx, 13, 1, 1, 11, '#ffffff');
+  px(ctx, 15, 1, 1, 11, c.bladeShade);
+  px(ctx, 11, 12, 5, 1, c.gold);
+  px(ctx, 11, 13, 1, 1, c.gold);
+  px(ctx, 13, 13, 1, 3, c.leather);
+  px(ctx, 14, 13, 1, 3, c.leatherDark);
+  px(ctx, 13, 16, 2, 1, c.gold);
+
+  // Closed great helm with a red crest.
+  px(ctx, 8, 0, 3, 1, c.plume);
+  px(ctx, 7, 1, 5, 1, c.plume);
+  px(ctx, 8, 2, 3, 1, c.plumeDark);
+  px(ctx, 6, 2, 7, 5, c.steel);
+  px(ctx, 7, 2, 4, 1, c.steelLight);
+  px(ctx, 6, 2, 1, 5, c.steelDark);
+  px(ctx, 12, 2, 1, 5, c.steelDark);
+  px(ctx, 8, 4, 4, 1, '#0f1320');
+  px(ctx, 8, 5, 4, 1, '#0f1320');
+  px(ctx, 8, 6, 4, 1, c.steelDeep);
+  px(ctx, 6, 7, 7, 1, c.steelDark);
+}
+
+function paintRogue(ctx: CanvasRenderingContext2D): void {
+  const c = {
+    hood: '#2f6b4a',
+    hoodLight: '#46906a',
+    hoodDark: '#1e4630',
+    shadow: '#0f1b16',
+    leather: '#5a3d2b',
+    leatherLight: '#7a563c',
+    leatherDark: '#2c1d14',
+    skinDark: '#c48f66',
+    eye: '#f2f5fa',
+    scarf: '#c94f4f',
+    scarfDark: '#963838',
+    blade: '#e8eef7',
+    bladeShade: '#aab7c9',
+    gold: '#f0c04a',
+  };
+
+  // Slim legs and soft boots.
+  px(ctx, 6, 15, 3, 5, c.leatherDark);
+  px(ctx, 10, 15, 3, 5, c.leatherDark);
+  px(ctx, 6, 15, 1, 5, c.leather);
+  px(ctx, 10, 15, 1, 5, c.leather);
+  px(ctx, 5, 20, 4, 3, c.leatherDark);
+  px(ctx, 10, 20, 4, 3, c.leatherDark);
+  px(ctx, 5, 23, 4, 1, '#1c120d');
+  px(ctx, 10, 23, 4, 1, '#1c120d');
+
+  // Tunic with a leather belt and a small pouch.
+  px(ctx, 6, 9, 7, 6, c.leather);
+  px(ctx, 6, 9, 1, 6, c.leatherDark);
+  px(ctx, 12, 9, 1, 6, c.leatherDark);
+  px(ctx, 7, 10, 5, 1, c.leatherLight);
+  px(ctx, 6, 14, 7, 1, c.leatherDark);
+  px(ctx, 9, 14, 1, 1, c.gold);
+  px(ctx, 10, 15, 2, 2, c.leatherLight);
+
+  // Cloak edge and red scarf trailing to the left.
+  px(ctx, 4, 10, 2, 5, c.hoodDark);
+  px(ctx, 6, 8, 7, 1, c.scarf);
+  px(ctx, 6, 9, 3, 1, c.scarfDark);
+  px(ctx, 5, 8, 1, 1, c.scarf);
+  px(ctx, 3, 9, 1, 1, c.scarfDark);
+
+  // Arms reaching down to the daggers.
+  px(ctx, 3, 11, 2, 4, c.hood);
+  px(ctx, 13, 11, 2, 4, c.hood);
+  px(ctx, 2, 15, 2, 2, c.leather);
+  px(ctx, 14, 15, 2, 2, c.leather);
+
+  // Twin daggers pointing up.
+  px(ctx, 2, 9, 1, 1, '#ffffff');
+  px(ctx, 1, 10, 2, 4, c.blade);
+  px(ctx, 1, 10, 1, 4, '#ffffff');
+  px(ctx, 2, 10, 1, 4, c.bladeShade);
+  px(ctx, 1, 14, 3, 1, c.gold);
+  px(ctx, 2, 15, 1, 2, c.leatherDark);
+  px(ctx, 15, 9, 1, 1, '#ffffff');
+  px(ctx, 15, 10, 2, 4, c.blade);
+  px(ctx, 16, 10, 1, 4, '#ffffff');
+  px(ctx, 15, 10, 1, 4, c.bladeShade);
+  px(ctx, 14, 14, 3, 1, c.gold);
+  px(ctx, 15, 15, 1, 2, c.leatherDark);
+
+  // Pointed hood with a shadowed face and bright eyes.
+  px(ctx, 5, 2, 2, 1, c.hood);
+  px(ctx, 7, 2, 4, 1, c.hoodLight);
+  px(ctx, 5, 3, 9, 1, c.hood);
+  px(ctx, 5, 4, 9, 4, c.hood);
+  px(ctx, 5, 4, 1, 4, c.hoodDark);
+  px(ctx, 13, 4, 1, 4, c.hoodDark);
+  px(ctx, 6, 4, 2, 1, c.hoodLight);
+  px(ctx, 7, 5, 5, 3, c.shadow);
+  px(ctx, 8, 6, 1, 1, c.eye);
+  px(ctx, 10, 6, 1, 1, c.eye);
+  px(ctx, 9, 7, 1, 1, c.skinDark);
+  px(ctx, 7, 8, 5, 1, c.hoodDark);
+}
+
+function paintWizard(ctx: CanvasRenderingContext2D): void {
+  const c = {
+    robe: '#4b3f9e',
+    robeLight: '#6a5cd0',
+    robeDark: '#2f2868',
+    gold: '#f0c04a',
+    goldLight: '#ffe08a',
+    beard: '#e8e2d4',
+    beardShade: '#c3bba8',
+    skin: '#e6b58c',
+    skinDark: '#c48f66',
+    eye: '#1b1f2a',
+    staff: '#7a5232',
+    staffDark: '#4f3220',
+    orb: '#ff7a1a',
+    orbMid: '#ffb03a',
+    orbCore: '#fff6d8',
+  };
+
+  // Long flared robe with a light front fold and gold hem.
+  px(ctx, 6, 9, 7, 5, c.robe);
+  px(ctx, 5, 14, 9, 5, c.robe);
+  px(ctx, 4, 19, 10, 5, c.robe);
+  px(ctx, 6, 9, 1, 5, c.robeDark);
+  px(ctx, 12, 9, 1, 5, c.robeDark);
+  px(ctx, 5, 14, 1, 5, c.robeDark);
+  px(ctx, 13, 14, 1, 5, c.robeDark);
+  px(ctx, 4, 19, 1, 5, c.robeDark);
+  px(ctx, 6, 10, 3, 1, c.robeLight);
+  px(ctx, 9, 10, 1, 12, c.robeLight);
+  px(ctx, 8, 14, 1, 9, c.robeDark);
+  px(ctx, 5, 22, 9, 1, c.gold);
+  px(ctx, 4, 23, 10, 1, c.goldLight);
+  px(ctx, 6, 13, 7, 1, c.gold);
+  px(ctx, 9, 13, 1, 1, c.robeDark);
+
+  // Sleeves and hands.
+  px(ctx, 3, 10, 3, 4, c.robe);
+  px(ctx, 3, 10, 1, 4, c.robeDark);
+  px(ctx, 4, 14, 2, 2, c.skin);
+  px(ctx, 12, 10, 3, 4, c.robe);
+  px(ctx, 14, 10, 1, 4, c.robeDark);
+  px(ctx, 13, 13, 2, 2, c.skin);
+
+  // Staff with a glowing orb on top.
+  px(ctx, 15, 5, 2, 19, c.staff);
+  px(ctx, 15, 5, 1, 19, c.staffDark);
+  px(ctx, 13, 1, 4, 4, c.orb);
+  px(ctx, 14, 1, 2, 4, c.orbMid);
+  px(ctx, 13, 2, 4, 2, c.orbMid);
+  px(ctx, 14, 2, 2, 2, c.orbCore);
+
+  // Head: face, eyes and a long pointed beard.
+  px(ctx, 7, 6, 5, 3, c.skin);
+  px(ctx, 7, 6, 2, 1, '#f4cfa9');
+  px(ctx, 8, 7, 1, 1, c.eye);
+  px(ctx, 10, 7, 1, 1, c.eye);
+  px(ctx, 9, 8, 1, 1, c.skinDark);
+  px(ctx, 6, 9, 7, 1, c.beard);
+  px(ctx, 6, 10, 7, 1, c.beard);
+  px(ctx, 7, 11, 5, 1, c.beard);
+  px(ctx, 8, 12, 3, 1, c.beardShade);
+  px(ctx, 9, 13, 1, 1, c.beardShade);
+  px(ctx, 6, 9, 1, 2, c.beardShade);
+  px(ctx, 12, 9, 1, 2, c.beardShade);
+
+  // Pointed hat with a gold band and a bent tip.
+  px(ctx, 4, 0, 3, 1, c.robe);
+  px(ctx, 6, 1, 4, 1, c.robeLight);
+  px(ctx, 6, 2, 5, 1, c.robe);
+  px(ctx, 5, 3, 7, 1, c.robe);
+  px(ctx, 4, 4, 9, 1, c.gold);
+  px(ctx, 3, 5, 11, 1, c.robeDark);
+  px(ctx, 5, 1, 1, 1, c.robeDark);
+  px(ctx, 9, 2, 2, 1, c.goldLight);
+}
+
+function paintFireball(ctx: CanvasRenderingContext2D): void {
+  const rim = '#c2410c';
+  const orange = '#ff7a1a';
+  const yellow = '#ffb03a';
+  const core = '#ffd166';
+  const hot = '#fff6d8';
+
+  px(ctx, 3, 0, 4, 1, rim);
+  px(ctx, 1, 1, 8, 1, rim);
+  px(ctx, 0, 2, 10, 6, rim);
+  px(ctx, 1, 8, 8, 1, rim);
+  px(ctx, 3, 9, 4, 1, rim);
+
+  px(ctx, 2, 1, 6, 1, orange);
+  px(ctx, 1, 2, 8, 6, orange);
+  px(ctx, 2, 8, 6, 1, orange);
+
+  px(ctx, 2, 2, 6, 6, yellow);
+  px(ctx, 3, 3, 4, 4, core);
+  px(ctx, 4, 4, 2, 2, hot);
 }
 
 function paintRat(ctx: CanvasRenderingContext2D): void {
@@ -513,6 +773,10 @@ export function createPlaceholderTextures(scene: Phaser.Scene): void {
   defineTexture(scene, TEXTURES.tavernWall, 16, 24, paintTavernWall);
   defineTexture(scene, TEXTURES.shadow, 16, 6, paintShadow);
   defineTexture(scene, TEXTURES.knight, 18, 24, paintKnight);
+  defineTexture(scene, TEXTURES.greatsword, 18, 24, paintGreatsword);
+  defineTexture(scene, TEXTURES.rogue, 18, 24, paintRogue);
+  defineTexture(scene, TEXTURES.wizard, 18, 24, paintWizard);
+  defineTexture(scene, TEXTURES.fireball, 10, 10, paintFireball);
   defineTexture(scene, TEXTURES.rat, 16, 10, paintRat);
   defineTexture(scene, TEXTURES.keeper, 18, 24, paintKeeper);
   defineTexture(scene, TEXTURES.barCounter, 80, 18, paintBarCounter);
