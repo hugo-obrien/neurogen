@@ -1,24 +1,46 @@
 import type Phaser from 'phaser';
 import { PIXEL_SCALE } from '../constants';
 import {
-  KENNEY_ART_KEYS,
+  KENNEY_SHEET,
+  OWN_ART_KEYS,
+  OWN_SHEET,
+  ROLE_KEYS,
   type ArtContent,
+  type ArtKey,
   type ArtSpec,
-  type KenneyArtKey,
 } from '../content/types';
-import { buildFireballCanvas } from './fireballArt';
 
-/** Relative URL, so the built game also works when hosted from a sub-path. */
+/** Relative URLs, so the built game also works when hosted from a sub-path. */
 export const SHEET_KEY = 'kenney-tiles';
 export const SHEET_URL = 'assets/vendor/kenney-tiny-dungeon/tilemap_packed.png';
-export const SHEET_COLS = 12;
-export const SHEET_ROWS = 11;
+export const OWN_SHEET_KEY = 'own-tiles';
+export const OWN_SHEET_URL = 'assets/art/own-tiles.png';
 const SHEET_TILE = 16;
 
-/** How a Kenney role's texture is assembled from its 16x16 source tile. */
+export type ArtSheet = 'kenney' | 'own';
+
+export interface SheetDef {
+  key: string;
+  url: string;
+  cols: number;
+  rows: number;
+}
+
+/** Both source tilesheets; `kenney` is CC0, `own` is the project's own art. */
+export const SHEETS: Record<ArtSheet, SheetDef> = {
+  kenney: { key: SHEET_KEY, url: SHEET_URL, cols: KENNEY_SHEET.cols, rows: KENNEY_SHEET.rows },
+  own: { key: OWN_SHEET_KEY, url: OWN_SHEET_URL, cols: OWN_SHEET.cols, rows: OWN_SHEET.rows },
+};
+
+/** Which tilesheet a role's tile coordinates refer to. */
+export function artSheetFor(role: ArtKey): ArtSheet {
+  return (OWN_ART_KEYS as readonly string[]).includes(role) ? 'own' : 'kenney';
+}
+
+/** How a role's texture is assembled from its 16x16 source tile. */
 export type ArtRule = 'tile' | 'character' | 'wall' | 'counter';
 
-export const ART_RULES: Record<KenneyArtKey, ArtRule> = {
+export const ART_RULES: Record<ArtKey, ArtRule> = {
   floor: 'tile',
   wall: 'wall',
   'tavern-floor': 'tile',
@@ -29,6 +51,7 @@ export const ART_RULES: Record<KenneyArtKey, ArtRule> = {
   wizard: 'character',
   keeper: 'character',
   rat: 'tile',
+  fireball: 'tile',
   'bar-counter': 'counter',
   'door-closed': 'tile',
   'door-open': 'tile',
@@ -53,7 +76,7 @@ function scaledContext(logicalWidth: number, logicalHeight: number): CanvasRende
 }
 
 /**
- * Builds the final screen-size canvas for one Kenney art role from the source
+ * Builds the final screen-size canvas for one art role from its source
  * tilesheet. Mirrors the rules documented in `docs/assets.md` (character
  * padding, wall overhang, five-tile counter).
  */
@@ -114,23 +137,36 @@ function defineRoleTexture(scene: Phaser.Scene, key: string, canvas: HTMLCanvasE
 }
 
 /**
- * Creates (or replaces) all 15 role textures on a Phaser scene: 14 Kenney roles
- * per `content.art` plus the own-art fireball tile drawn in code.
+ * Creates (or replaces) all 15 role textures on a Phaser scene: 14 roles from
+ * the Kenney tilesheet and the fireball from the project's own tilesheet, each
+ * placed by `content.art`.
  */
 export function createArtTextures(scene: Phaser.Scene, art: ArtContent): void {
-  const source = scene.textures.get(SHEET_KEY).getSourceImage() as CanvasImageSource;
-  for (const key of KENNEY_ART_KEYS) {
-    defineRoleTexture(scene, key, buildRoleCanvas(source, ART_RULES[key], art[key]));
+  const sources: Record<ArtSheet, CanvasImageSource> = {
+    kenney: scene.textures.get(SHEETS.kenney.key).getSourceImage() as CanvasImageSource,
+    own: scene.textures.get(SHEETS.own.key).getSourceImage() as CanvasImageSource,
+  };
+  for (const key of ROLE_KEYS) {
+    const sheet = artSheetFor(key);
+    defineRoleTexture(scene, key, buildRoleCanvas(sources[sheet], ART_RULES[key], art[key]));
   }
-  defineRoleTexture(scene, 'fireball', buildFireballCanvas());
 }
 
-/** Loads the tilesheet for the dev editor previews. */
-export function loadTileSheet(url = SHEET_URL): Promise<HTMLImageElement> {
+/** Loads one tilesheet image for the dev editor previews. */
+export function loadTileSheet(url: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const image = new Image();
     image.onload = () => resolve(image);
     image.onerror = () => reject(new Error(`Unable to load tilesheet: ${url}`));
     image.src = url;
   });
+}
+
+/** Loads both tilesheets (Kenney + own) for the dev editor. */
+export async function loadTileSheets(): Promise<Record<ArtSheet, HTMLImageElement>> {
+  const [kenney, own] = await Promise.all([
+    loadTileSheet(SHEETS.kenney.url),
+    loadTileSheet(SHEETS.own.url),
+  ]);
+  return { kenney, own };
 }

@@ -1,3 +1,4 @@
+import { artSheetFor, SHEETS } from '../game/art/tileArt';
 import { ROLE_KEYS, FLOOR_ROLES, WALL_ROLES } from '../game/content';
 import { CHARACTER_IDS, type CharacterId } from '../game/constants';
 import { parseContent } from '../game/systems/content';
@@ -17,8 +18,9 @@ export function buildArtPanel(ctx: EditorContext): HTMLElement {
 
   const list = el('div', 'role-list');
   for (const role of ROLE_KEYS) {
-    const spec = role === 'fireball' ? null : ctx.draft.art[role];
+    const spec = ctx.draft.art[role];
     const selected = role === ctx.state.artRole;
+    const own = artSheetFor(role) === 'own';
     const item = button(
       '',
       () => {
@@ -27,7 +29,7 @@ export function buildArtPanel(ctx: EditorContext): HTMLElement {
       },
       { className: `role-item${selected ? ' active' : ''}`, testId: `role-${role}` },
     );
-    const preview = roleCanvas(ctx.sheet, ctx.draft.art, role);
+    const preview = roleCanvas(ctx.sheets, ctx.draft.art, role);
     const thumb = el('canvas', 'role-thumb');
     thumb.width = preview.width;
     thumb.height = preview.height;
@@ -38,7 +40,7 @@ export function buildArtPanel(ctx: EditorContext): HTMLElement {
       el(
         'span',
         'role-coords',
-        spec ? `r${spec.tile.row}c${spec.tile.col}` : EDITOR.art.ownArtBadge,
+        `${own ? `${EDITOR.art.ownArtBadge} · ` : ''}r${spec.tile.row}c${spec.tile.col}`,
       ),
     );
     list.appendChild(item);
@@ -46,16 +48,19 @@ export function buildArtPanel(ctx: EditorContext): HTMLElement {
   wrap.appendChild(list);
 
   const role = ctx.state.artRole;
-  if (role === 'fireball') {
-    wrap.appendChild(section(EDITOR.art.ownArtTitle));
-    wrap.appendChild(el('div', 'hint', EDITOR.art.ownArtHint));
-    return wrap;
-  }
   const spec = ctx.draft.art[role];
-  wrap.appendChild(section(EDITOR.art.pickerTitle));
+  const sheetId = artSheetFor(role);
+  const sheet = SHEETS[sheetId];
+  const sheetImage = ctx.sheets[sheetId];
+  wrap.appendChild(
+    section(sheetId === 'own' ? EDITOR.art.pickerTitleOwn : EDITOR.art.pickerTitleKenney),
+  );
+  if (sheetId === 'own') wrap.appendChild(el('div', 'hint', EDITOR.art.ownArtHint));
+
   const grid = el('div', 'tile-grid');
-  for (let rowIndex = 0; rowIndex < 11; rowIndex++) {
-    for (let colIndex = 0; colIndex < 12; colIndex++) {
+  grid.style.gridTemplateColumns = `repeat(${sheet.cols}, 32px)`;
+  for (let rowIndex = 0; rowIndex < sheet.rows; rowIndex++) {
+    for (let colIndex = 0; colIndex < sheet.cols; colIndex++) {
       const selected = spec.tile.col === colIndex && spec.tile.row === rowIndex;
       const tile = button(
         '',
@@ -75,7 +80,7 @@ export function buildArtPanel(ctx: EditorContext): HTMLElement {
       const c = canvas.getContext('2d');
       if (c) {
         c.imageSmoothingEnabled = false;
-        c.drawImage(ctx.sheet, colIndex * 16, rowIndex * 16, 16, 16, 0, 0, 32, 32);
+        c.drawImage(sheetImage, colIndex * 16, rowIndex * 16, 16, 16, 0, 0, 32, 32);
       }
       tile.appendChild(canvas);
       grid.appendChild(tile);

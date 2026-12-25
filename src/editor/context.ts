@@ -1,3 +1,4 @@
+import type { ArtSheet } from '../game/art/tileArt';
 import type { ArtKey, GameContent } from '../game/content';
 
 export type Tab = 'art' | 'rooms' | 'balance' | 'texts' | 'json';
@@ -29,7 +30,7 @@ export interface EditorState {
 export interface EditorContext {
   draft: GameContent;
   state: EditorState;
-  sheet: HTMLImageElement;
+  sheets: Record<ArtSheet, HTMLImageElement>;
   /** Saves the draft, redraws the stage and reports the change. */
   changed(): void;
   /** Saves the draft and rebuilds both the panel and the stage. */

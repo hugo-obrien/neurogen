@@ -111,7 +111,18 @@ export interface ArtSpec {
   tintAlpha?: number;
 }
 
-/** All sprite role keys in showcase order (14 Kenney tiles + 1 own-art fireball). */
+/** Kenney Tiny Dungeon tilesheet (`tilemap_packed.png`): 12x11 tiles of 16x16. */
+export const KENNEY_SHEET = { cols: 12, rows: 11 } as const;
+
+/** Own-art tilesheet (`public/assets/art/own-tiles.png`): 4x4 tiles of 16x16. */
+export const OWN_SHEET = { cols: 4, rows: 4 } as const;
+
+/** Roles drawn in the project's own tilesheet (slot r0c0 = fireball). */
+export const OWN_ART_KEYS = ['fireball'] as const;
+
+export type OwnArtKey = (typeof OWN_ART_KEYS)[number];
+
+/** All sprite role keys in showcase order (14 from Kenney + 1 from the own sheet). */
 export const ROLE_KEYS = [
   'floor',
   'wall',
@@ -132,17 +143,12 @@ export const ROLE_KEYS = [
 
 export type ArtKey = (typeof ROLE_KEYS)[number];
 
-/** Role painted in code (`art/fireballArt.ts`) instead of coming from the Kenney sheet. */
-export type OwnArtKey = 'fireball';
-
-export type KenneyArtKey = Exclude<ArtKey, OwnArtKey>;
-
-/** Roles mapped to Kenney tiles in `content.art`. */
-export const KENNEY_ART_KEYS: readonly KenneyArtKey[] = ROLE_KEYS.filter(
-  (key): key is KenneyArtKey => key !== 'fireball',
+/** Kenney-mapped roles inside `content.art` (all roles except the own-sheet ones). */
+export const KENNEY_ART_KEYS: readonly Exclude<ArtKey, OwnArtKey>[] = ROLE_KEYS.filter(
+  (key): key is Exclude<ArtKey, OwnArtKey> => !(OWN_ART_KEYS as readonly string[]).includes(key),
 );
 
-export type ArtContent = Record<KenneyArtKey, ArtSpec>;
+export type ArtContent = Record<ArtKey, ArtSpec>;
 
 export const FLOOR_ROLES = ['floor', 'tavern-floor'] as const;
 export type FloorRole = (typeof FLOOR_ROLES)[number];

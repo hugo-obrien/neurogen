@@ -43,7 +43,7 @@ describe('shipped game.json', () => {
     });
   });
 
-  it('maps all 14 Kenney art roles to tiles inside the 12x11 sheet and keeps fireball own-art', () => {
+  it('maps 14 Kenney roles to the 12x11 sheet and fireball to the 4x4 own sheet', () => {
     expect(ROLE_KEYS).toHaveLength(15);
     expect(KENNEY_ART_KEYS).toHaveLength(14);
     expect(ROLE_KEYS).toContain('fireball');
@@ -55,7 +55,7 @@ describe('shipped game.json', () => {
       expect(tile.row).toBeGreaterThanOrEqual(0);
       expect(tile.row).toBeLessThan(11);
     }
-    expect('fireball' in DEFAULT_CONTENT.art).toBe(false);
+    expect(DEFAULT_CONTENT.art.fireball).toEqual({ tile: { col: 0, row: 0 } });
     expect(DEFAULT_CONTENT.art['tavern-wall'].tint).toBe('#c48b56');
   });
 
@@ -89,6 +89,10 @@ describe('parseContent validation', () => {
     const badTile = cloneContent();
     badTile.art.knight.tile = { col: 12, row: 0 };
     expect(() => parseContent(badTile)).toThrow(/art\.knight\.tile\.col/);
+
+    const badOwnTile = cloneContent();
+    badOwnTile.art.fireball.tile = { col: 4, row: 0 };
+    expect(() => parseContent(badOwnTile)).toThrow(/art\.fireball\.tile\.col/);
 
     const badTint = cloneContent();
     badTint.art['tavern-wall'].tint = 'orange';

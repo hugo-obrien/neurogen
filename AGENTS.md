@@ -57,18 +57,19 @@ src/editor/                 dev-only редактор контента: main.ts,
 src/game/content/           game.json (баланс, комнаты, арт, тексты) + types.ts + index.ts (getContent/setContent)
 src/game/constants.ts       раскладка/геометрия: VIEW, TILE, ROOM, DEPTHS, CHARACTER_IDS, KNIGHT/RAT (тела, origin, хпбары), SELECT_SCREEN
 src/game/createGame.ts      конфиг Phaser (сцены: PreloadScene → SelectScene → GameScene)
-src/game/art/tileArt.ts     ART_RULES, buildRoleCanvas, createArtTextures, SHEET_URL (14 Kenney-ролей из тайлшита + регистрация своего fireball)
-src/game/art/fireballArt.ts собственный спрайт фаербола 16×16 → 48×48 (buildFireballCanvas)
+src/game/art/tileArt.ts     SHEETS (kenney 12×11 + own 4×4), artSheetFor, ART_RULES, buildRoleCanvas, createArtTextures, loadTileSheets
 src/game/art/textures.ts    TEXTURES + собственные эффекты (тень, дуга, иконки)
 src/game/sfx.ts             SFX, SFX_VOLUME, playSfx (4 звука; OGG грузит PreloadScene)
 src/game/scenes/SelectScene.ts выбор героя: 4 карточки, клик или клавиши 1–4
-src/game/scenes/PreloadScene.ts загрузка тайлшита + 4 OGG, сборка 14 Kenney-текстур из content.art, своего fireball и эффектов → Select
+src/game/scenes/PreloadScene.ts загрузка двух тайлшитов (Kenney + own-tiles) и 4 OGG, сборка 15 текстур из content.art и эффектов → Select
 src/game/scenes/GameScene.ts  сцена игры: таверна и подвал по content.rooms, квест, бой, HUD
 src/game/entities/          Knight (герой по id), Rat (спрайты с физикой и хпбарами)
 src/game/systems/           чистая логика без Phaser (combat.ts, characters.ts, health.ts, quest.ts, content.ts + тесты)
 src/game/ui/                DialogueBox.ts, HealthBar.ts, strings.ts (getUi() из content.texts + EDITOR)
+public/assets/art/own-tiles.png  собственный тайлшит 64×64 (4×4 тайла 16×16, r0c0 = фаербол), грузится игрой
 public/assets/sfx/          4 OGG из jsfxr (ключи = имена файлов)
-public/assets/vendor/       kenney-tiny-dungeon — исходный CC0-пак (tilemap_packed.png используется в рантайме)
+public/assets/vendor/       kenney-tiny-dungeon — исходный CC0-пак (tilemap_packed.png 12×11 используется в рантайме)
+tools/art/generate-own-sheet.mjs  генерация своего тайлшита own-tiles.png (чистый Node: zlib + CRC32)
 tools/sfx/                  пресеты *.sfxr.json и generate.mjs (jsfxr + FFmpeg → public/assets/sfx)
 docs/                       вся проектная и агентская документация
 ```

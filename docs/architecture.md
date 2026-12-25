@@ -1,7 +1,7 @@
 # Архитектура
 
-- **Версия:** 0.8 (2026-12-25)
-- **Статус:** описывает фактическое состояние (M0 + хпбары + срез «Таверна и подвал» + выбор героя + M2: CC0-графика и звук + M2.5: data-driven контент, dev-редактор `?editor` и собственный спрайт фаербола); планы расширения помечены явно.
+- **Версия:** 0.9 (2026-12-25)
+- **Статус:** описывает фактическое состояние (M0 + хпбары + срез «Таверна и подвал» + выбор героя + M2: CC0-графика и звук + M2.5: data-driven контент, dev-редактор `?editor` и отдельный собственный тайлшит с фаерболом); планы расширения помечены явно.
 
 ## 1. Обзор
 
@@ -13,8 +13,8 @@ index.html
        ├─ src/editor/*                   dev-only редактор контента (DOM + canvas-предпросмотр, без Phaser)
        │    └─ content/*, art/tileArt.ts, systems/content.ts, ui/strings.ts (EDITOR)
        └─ src/game/createGame.ts         Phaser.Types.Core.GameConfig → new Phaser.Game(...)
-            ├─ PreloadScene (ключ 'Preload') тайлшит Kenney + 4 OGG → 14 текстур из content.art + собственный fireball + 4 эффекта → Select
-            │    └─ art/tileArt.ts, art/fireballArt.ts, art/textures.ts, content/*, sfx.ts, public/assets/vendor, public/assets/sfx
+            ├─ PreloadScene (ключ 'Preload') тайлшит Kenney + свой тайлшит + 4 OGG → 15 текстур из content.art + 4 эффекта → Select
+            │    └─ art/tileArt.ts, art/textures.ts, content/*, sfx.ts, public/assets/vendor, public/assets/art, public/assets/sfx
             ├─ SelectScene (ключ 'Select')   выбор одного из 4 героев (без физики)
             │    └─ content/*, art/textures.ts, systems/characters.ts, ui/strings.ts
             └─ GameScene (ключ 'Game')       экраны «таверна» и «подвал» для выбранного героя
@@ -38,7 +38,7 @@ index.html
 
 1. **Чистая логика отдельно от движка.** Всё, что можно посчитать без Phaser (векторы, сектор удара, здоровье, стадии квеста, разбор контента), живёт в `src/game/systems/` и покрывается Vitest без браузера.
 2. **Контент — в JSON, движок — в константах.** Баланс, комнаты, маппинг тайлов и тексты — в `src/game/content/game.json`; его можно менять в `?editor`. Геометрия тел, хпбаров, экрана выбора и раскладка UI — в `constants.ts`. Магические числа в сценах и сущностях не приветствуются.
-3. **Текстуры по строковым ключам.** `TEXTURES` из `art/textures.ts`; 14 CC0-ролей собираются в `PreloadScene` из `tilemap_packed.png` по `content.art` (`art/tileArt.ts`), фаербол — собственный спрайт, нарисованный кодом (`art/fireballArt.ts`, 16×16 → 48×48), 4 собственных эффекта создаются кодом. Замена графики не меняет геймплейный код.
+3. **Текстуры по строковым ключам.** `TEXTURES` из `art/textures.ts`; все 15 ролей (`ROLE_KEYS`) описаны в `content.art` и собираются в `PreloadScene` (`art/tileArt.ts`): 14 Kenney-ролей — из `tilemap_packed.png` (12×11), `fireball` — из собственного тайлшита `public/assets/art/own-tiles.png` (4×4, `r0c0`), лист выбирает `artSheetFor(role)`. 4 собственных эффекта создаются кодом. Замена графики не меняет геймплейный код.
 4. **Тексты — из контента через `getUi()`.** В коде сцены нет литералов, видимых игроку; подписи редактора — в `EDITOR` (`ui/strings.ts`).
 5. **Сцена — композитор.** `GameScene` строит локацию, создаёт сущности, HUD, диалог и связывает их обработчиками; сущности не знают о сцене больше необходимого.
 6. **Минимум зависимостей.** В рантайме только `phaser`; всё остальное — dev-инструменты; редактор использует DOM и встроенный canvas.
@@ -59,22 +59,21 @@ src/
     editor.css                стили редактора
   game/
     content/
-      types.ts                GameContent, BalanceContent, RoomsContent, ArtContent, TextsContent, ROLE_KEYS, KENNEY_ART_KEYS
+      types.ts                GameContent, BalanceContent, RoomsContent, ArtContent, TextsContent, ROLE_KEYS, KENNEY_ART_KEYS, OWN_ART_KEYS, KENNEY_SHEET, OWN_SHEET
       game.json               единственный источник контента (version 1)
       index.ts                DEFAULT_CONTENT, getContent(), setContent()
     constants.ts              VIEW, PIXEL_SCALE, TILE, ROOM, COLORS, DEPTHS, CHARACTER_IDS, CharacterId,
                               геометрия KNIGHT/RAT (тела, origin, хпбары), SELECT_SCREEN
     createGame.ts             конфиг Phaser (1280×720, FIT, pixelArt, arcade, scene: [PreloadScene, SelectScene, GameScene])
     art/
-      tileArt.ts              SHEET_KEY/SHEET_URL, ART_RULES (14 Kenney-ролей), buildRoleCanvas, createArtTextures, loadTileSheet
-      fireballArt.ts          buildFireballCanvas: собственный пиксель-арт фаербола 16×16 → 48×48
+      tileArt.ts              SHEETS (kenney 12×11, own 4×4), artSheetFor, ART_RULES (15 ролей), buildRoleCanvas, createArtTextures, loadTileSheets
       textures.ts             TEXTURES, createEffectTextures (тень, дуга, иконки)
     sfx.ts                    SFX, SFX_BASE, SFX_VOLUME, playSfx
     entities/
       Knight.ts               игрок: герой (характеристики, спрайт), движение, takeDamage, тень, хпбар, depth
       Rat.ts                  враг подвала: преследование, takeHit, смерть, тень, хпбар
     scenes/
-      PreloadScene.ts         грузит тайлшит + 4 OGG, собирает 14 текстур из content.art, свой fireball и эффекты → scene.start('Select')
+      PreloadScene.ts         грузит оба тайлшита + 4 OGG, собирает 15 текстур из content.art и эффекты → scene.start('Select')
       SelectScene.ts          выбор героя: 4 карточки, hover, клик/клавиши 1–4 → scene.start('Game', { character })
       GameScene.ts            таверна и подвал по content.rooms, квест, диалоги, бой, HUD, поражение, рестарт
     systems/
@@ -95,9 +94,11 @@ src/
       strings.ts              FONT_FAMILY, getUi(), EDITOR (русский)
 public/
   favicon.svg
+  assets/art/own-tiles.png    свой тайлшит 64×64 (4×4 тайла 16×16; r0c0 = фаербол), используется в рантайме
   assets/sfx/                 4 OGG (jsfxr), ключи = имена файлов
   assets/vendor/kenney-tiny-dungeon/   CC0-пак: tilemap_packed.png (используется в рантайме), tilemap.png, Tilesheet.txt, LICENSE.txt, SOURCE.md
 tools/
+  art/generate-own-sheet.mjs  генерация public/assets/art/own-tiles.png (чистый Node: zlib + CRC32)
   sfx/generate.mjs            синтез public/assets/sfx из tools/sfx/*.sfxr.json (jsfxr + FFmpeg)
 docs/                         проектная и агентская документация
 ```
@@ -108,7 +109,7 @@ docs/                         проектная и агентская доку�
 
 1. `main.ts` импортирует `style.css`, создаёт `Phaser.Game` и в dev-режиме публикует его как `window.__KNIGHT_QUEST__`. Если `import.meta.env.DEV` и в URL есть `?editor`, вместо игры динамически импортируется `src/editor/main.ts` и вызывается `startEditor(launchGame)`; в production ветка редактора не выполняется.
 2. `createGame` создаёт `Phaser.Game` с `scene: [PreloadScene, SelectScene, GameScene]`, размером 1280×720, `pixelArt: true`, `roundPixels: true`, `scale.mode = FIT`.
-3. Phaser запускает первую сцену — `PreloadScene`: `preload()` грузит тайлшит Kenney (`assets/vendor/kenney-tiny-dungeon/tilemap_packed.png`, ключ `kenney-tiles`) и 4 звука `assets/sfx/<key>.ogg` (`SFX`); `create()` вызывает `createArtTextures(this, getContent().art)` (14 Kenney-ролей → CanvasTexture по `ART_RULES` + собственный `fireball` из `buildFireballCanvas()`), `createEffectTextures(this)` и `scene.start('Select')`. Пути относительные (`SHEET_URL`, `SFX_BASE`), поэтому сборка работает из подкаталога.
+3. Phaser запускает первую сцену — `PreloadScene`: `preload()` грузит тайлшит Kenney (`assets/vendor/kenney-tiny-dungeon/tilemap_packed.png`, ключ `kenney-tiles`), собственный тайлшит (`assets/art/own-tiles.png`, ключ `own-tiles`) и 4 звука `assets/sfx/<key>.ogg` (`SFX`); `create()` вызывает `createArtTextures(this, getContent().art)` (15 ролей → CanvasTexture по `ART_RULES` и `artSheetFor(role)`), `createEffectTextures(this)` и `scene.start('Select')`. Пути относительные (`SHEETS`, `SFX_BASE`), поэтому сборка работает из подкаталога.
 
 ### 3.2. `SelectScene.create()`
 
@@ -179,7 +180,7 @@ docs/                         проектная и агентская доку�
 
 - `tryAttack()`: проверка `isOver` и кулдауна `knight.stats.cooldownMs` → `nextAttackAt = now + cooldownMs`, `playSfx(this, SFX.slash)` (для всех типов атаки, включая каст мага).
   - `attackKind === 'melee'` (рыцарь, двуручник, плут): `spawnSlashEffect()` → для каждой живой крысы `isInMeleeArc(...)` с `content.balance.hero.attackRange` / `attackHalfAngleDeg` → `rat.takeHit(stats.damage, …)`; при попадании хотя бы по одной — `playSfx(this, SFX.hit)` один раз на взмах и тряска камеры.
-  - `attackKind === 'fireball'` (маг): `spawnFireball(stats.damage)` — спрайт `fireball` (48×48, собственный спрайт) в точке `knight + facing * fireball.spawnOffset` по x и `knight.y − fireball.chestOffset + facing.y * spawnOffset` по y, поворот `rotation = atan2(facing.y, facing.x)` (огонь летит «головой» вперёд), скорость `facing * fireball.speed`, `expiresAt = now + fireball.lifetimeMs`, объект `{ sprite, x, y, vx, vy, damage, expiresAt }` добавляется в `fireballs`; параметры — `content.balance.fireball`.
+  - `attackKind === 'fireball'` (маг): `spawnFireball(stats.damage)` — спрайт `fireball` (48×48, тайл `r0c0` из `own-tiles.png`) в точке `knight + facing * fireball.spawnOffset` по x и `knight.y − fireball.chestOffset + facing.y * spawnOffset` по y, поворот `rotation = atan2(facing.y, facing.x)` (огонь летит «головой» вперёд), скорость `facing * fireball.speed`, `expiresAt = now + fireball.lifetimeMs`, объект `{ sprite, x, y, vx, vy, damage, expiresAt }` добавляется в `fireballs`; параметры — `content.balance.fireball`.
 - `updateFireballs(now, deltaMs)`: `dt = min(deltaMs, 50) / 1000`; для каждого шара — сдвиг `(x, y)`, поиск ближайшей живой крысы в радиусе `fireball.hitRadius` через `nearestWithin` → `target.takeHit(damage, shot.x, shot.y, now)`, `playSfx(this, SFX.hit)`, тряска, спрайт уничтожается; иначе при `now >= expiresAt` или выходе за `physics.world.bounds` — спрайт уничтожается; оставшиеся шары двигают спрайт (`setDepth(y)`) и остаются в `fireballs`. `clearFireballs()` уничтожает спрайты и очищает массив (вызывается в `clearLocation` и `showDefeat`).
 - `takeHit`: уменьшение HP и обновление хпбара, оглушение `rat.hitStunMs`, отбрасывание `rat.knockback`, белая вспышка (`setTintFill`, снятие через 70 мс), при HP ≤ 0 — `die()`. Параметры крысы — `content.balance.rat`.
 - `die()`: `alive = false`, `body.enable = false`, тень удаляется, хпбар плавно гаснет (120 мс) и уничтожается, вызывается `onDeath` → `handleRatDied`, твин «сплющивания» и `destroy()`.
@@ -191,11 +192,11 @@ docs/                         проектная и агентская доку�
 
 ### 3.10. Контент и dev-редактор `?editor`
 
-- **Схема `game.json`:** см. `content/types.ts`. `parseContent` проверяет `version === 1`, все числа (диапазоны), сетку 11×16 (`#`/`.`, ровно 16 символов в строке), координаты тайлов (col 0..11, row 0..10), `#rrggbb`-цвета, `tintAlpha ∈ [0,1]`, наличие всех 14 Kenney-ролей (`KENNEY_ART_KEYS`) и всех текстов, минимум одну точку спавна крыс в подвале. `fireball` в `content.art` не входит: это собственный спрайт, нарисованный кодом. Ошибки — `Error("Content <путь>: ...")`; `getContent()` возвращает активный контент, `setContent()` подменяет его (вызывает редактор перед «Играть»).
-- **Запуск:** `npm.cmd run dev` → `http://localhost:5173/?editor`. `startEditor(onPlay)` грузит тайлшит (`loadTileSheet`), читает черновик из `localStorage` (`knight-quest-editor-draft`) или берёт `DEFAULT_CONTENT`, строит DOM: сайдбар (заголовок, вкладки, панель, статус, действия) и сцену (`canvas` 1280×720 + подсказка). В dev публикуется `window.__EDITOR__ = ctx` (только на время работы редактора).
-- **Вкладки:** «Спрайты» — список 15 ролей с превью, для 14 Kenney-ролей — сетка 12×11 тайлов и тонирование (`tint`, `tintAlpha`), для собственной роли `fireball` — бейдж «свой» и пояснение без выбора тайла/тонирования; витрина всех ролей на canvas; роль выбирается кликом как в списке слева, так и на витрине-превью (подсветка при наведении, курсор `pointer`, список прокручивается к выбранной роли); «Комнаты» — переключатель таверна/подвал, выбор ролей пола/стены, оттенок клеток, инструмент (кисти пол/стена, «Выбрать спрайт (роль)», точки спавна/прихода/тавернщика/разговора/стойки/двери/лестницы/выхода, добавление крысы); клик/протяжка по canvas красит клетки (сетка 16×11, `ROOM`/`TILE`), точки ставятся с шагом 12 px; список крыс с удалением (последнюю удалить нельзя); «Баланс» — числовые поля героя, 4 героев (с пересчётом урона/кулдауна), крысы, шара; «Тексты» — 6 групп полей, диалоги многострочно (строка = реплика); «JSON» — полный JSON, «Применить JSON» с валидацией.
+- **Схема `game.json`:** см. `content/types.ts`. `parseContent` проверяет `version === 1`, все числа (диапазоны), сетку 11×16 (`#`/`.`, ровно 16 символов в строке), `#rrggbb`-цвета, `tintAlpha ∈ [0,1]`, наличие всех 15 ролей в `content.art` и всех текстов, минимум одну точку спавна крыс в подвале. Границы координат тайлов зависят от листа роли: 14 Kenney-ролей (`KENNEY_ART_KEYS`) — col 0..11, row 0..10; `fireball` (`OWN_ART_KEYS`) — col/row 0..3 (лист `own-tiles.png` 4×4). Ошибки — `Error("Content <путь>: ...")`; `getContent()` возвращает активный контент, `setContent()` подменяет его (вызывает редактор перед «Играть»).
+- **Запуск:** `npm.cmd run dev` → `http://localhost:5173/?editor`. `startEditor(onPlay)` грузит оба тайлшита (`loadTileSheets`), читает черновик из `localStorage` (`knight-quest-editor-draft`) или берёт `DEFAULT_CONTENT`, строит DOM: сайдбар (заголовок, вкладки, панель, статус, действия) и сцену (`canvas` 1280×720 + подсказка). В dev публикуется `window.__EDITOR__ = ctx` (только на время работы редактора).
+- **Вкладки:** «Спрайты» — список 15 ролей с превью; под списком — сетка тайлов листа выбранной роли: для 14 Kenney-ролей — Kenney 12×11, для `fireball` — собственный лист `own-tiles.png` 4×4 с бейджем «свой · r0c0» и пояснением; тонирование (`tint`, `tintAlpha`) доступно для всех ролей; витрина всех ролей на canvas; роль выбирается кликом как в списке слева, так и на витрине-превью (подсветка при наведении, курсор `pointer`, список прокручивается к выбранной роли); «Комнаты» — переключатель таверна/подвал, выбор ролей пола/стены, оттенок клеток, инструмент (кисти пол/стена, «Выбрать спрайт (роль)», точки спавна/прихода/тавернщика/разговора/стойки/двери/лестницы/выхода, добавление крысы); клик/протяжка по canvas красит клетки (сетка 16×11, `ROOM`/`TILE`), точки ставятся с шагом 12 px; список крыс с удалением (последнюю удалить нельзя); «Баланс» — числовые поля героя, 4 героев (с пересчётом урона/кулдауна), крысы, шара; «Тексты» — 6 групп полей, диалоги многострочно (строка = реплика); «JSON» — полный JSON, «Применить JSON» с валидацией.
 - **Выбор ролей и спрайтов в превью:** в «Спрайтах» клик по ячейке витрины выбирает роль; в «Комнатах» с инструментом «Выбрать спрайт (роль)» клик по спрайту/клетке комнаты (пол, стена, герой, тавернщик, стойка, дверь, крыса, лестница) открывает его роль во вкладке «Спрайты»; на вкладках «Баланс», «Тексты» и «JSON» клик по спрайту в превью комнаты делает то же самое. Наведение на выбираемый спрайт/роль показывает курсор `pointer`.
-- **Предпросмотр:** `preview.ts` рисует фон `#0b0e14`, пол/стены по сетке с шахматным оттенком, стойку, тавернщика, героя, дверь/лестницу, крыс, а во вкладке «Комнаты» — маркеры точек и рамку стойки; для вкладки «Спрайты» — витрину 15 ролей с выделением выбранной (и подсветкой наведённой). Для Kenney-ролей используется тот же `buildRoleCanvas`, что и в игре (кэш по листу/спеке), для `fireball` — `buildFireballCanvas()`; `hitTestShowcase` и `hitTestRoom` возвращают роль под курсором по тем же координатам, что и отрисовка.
+- **Предпросмотр:** `preview.ts` рисует фон `#0b0e14`, пол/стены по сетке с шахматным оттенком, стойку, тавернщика, героя, дверь/лестницу, крыс, а во вкладке «Комнаты» — маркеры точек и рамку стойки; для вкладки «Спрайты» — витрину 15 ролей с выделением выбранной (и подсветкой наведённой). Роль рисуется тем же `buildRoleCanvas`, что и в игре: лист выбирается через `artSheetFor(role)` (`kenney` или `own`), кэш по листу/спеке; `hitTestShowcase` и `hitTestRoom` возвращают роль под курсором по тем же координатам, что и отрисовка.
 - **Сохранение и запуск:** любое изменение сохраняет черновик в `localStorage`, обновляет предпросмотр и статус. «Скачать game.json» валидирует черновик и скачивает файл `game.json`; «Загрузить JSON» и «Применить JSON» разбирают через `parseContent` (ошибка показывается в статусе, черновик не меняется); «Сбросить» возвращает `DEFAULT_CONTENT` и очищает `localStorage`; «Играть» валидирует черновик, вызывает `setContent`, убирает DOM редактора и запускает `createGame` без перезагрузки. После перезагрузки `?editor` черновик восстанавливается.
 - **Границы:** звук не редактируется; число крыс берётся из `basement.ratSpawns.length`, текст диалога автоматически не меняется; сетка может сделать комнату непроходимой — валидатор проверяет только формат.
 
@@ -270,6 +271,6 @@ src/game/
 ## 9. Соглашения об именовании
 
 - Файлы классов — `PascalCase.ts` (`Knight.ts`, `Rat.ts`, `GameScene.ts`, `DialogueBox.ts`), модули функций — `camelCase.ts` (`combat.ts`, `health.ts`, `quest.ts`, `content.ts`, `tileArt.ts`), модули редактора — `camelCase.ts` (`main.ts`, `panels.ts`, `preview.ts`, `dom.ts`, `context.ts`).
-- Ключи текстур — `kebab-case` или простое слово (`floor`, `wall`, `tavern-floor`, `tavern-wall`, `knight`, `greatsword`, `rogue`, `wizard`, `fireball`, `rat`, `keeper`, `bar-counter`, `door-closed`, `door-open`, `stairs-up`, `key-icon`, `mug-icon`, `slash`); id героя совпадает с ключом его текстуры (`TEXTURES[id]`), роль в `content.art` (14 Kenney-ролей) — с ключом текстуры (`KENNEY_ART_KEYS`); `fireball` — собственный спрайт вне `content.art`; у звуков `public/assets/sfx/<key>.ogg` (`SFX`).
+- Ключи текстур — `kebab-case` или простое слово (`floor`, `wall`, `tavern-floor`, `tavern-wall`, `knight`, `greatsword`, `rogue`, `wizard`, `fireball`, `rat`, `keeper`, `bar-counter`, `door-closed`, `door-open`, `stairs-up`, `key-icon`, `mug-icon`, `slash`); id героя совпадает с ключом его текстуры (`TEXTURES[id]`), роль в `content.art` (все 15, включая `fireball`) — с ключом текстуры; лист роли задаёт `artSheetFor(role)` (Kenney `tilemap_packed.png` 12×11 или свой `public/assets/art/own-tiles.png` 4×4, генератор `tools/art/generate-own-sheet.mjs`); у звуков `public/assets/sfx/<key>.ogg` (`SFX`).
 - Сцены — суффикс `Scene`; константы — `UPPER_SNAKE_CASE`; экспортируемые типы — `PascalCase`; `data-testid` в редакторе — `kebab-case` (`role-knight`, `tile-r9c3`, `room-tool`, `bal-hero-damage`).
 - Импорты только типов — `import type ...` (правило ESLint `consistent-type-imports`).

@@ -1,6 +1,9 @@
 import { CHARACTER_IDS, ROOM, type CharacterId } from '../constants';
 import {
-  KENNEY_ART_KEYS,
+  KENNEY_SHEET,
+  OWN_ART_KEYS,
+  OWN_SHEET,
+  ROLE_KEYS,
   FLOOR_ROLES,
   WALL_ROLES,
   type ArtContent,
@@ -65,11 +68,11 @@ function vec2(value: unknown, path: string): Vec2 {
   return { x: num(obj.x, `${path}.x`, 0, 10000), y: num(obj.y, `${path}.y`, 0, 10000) };
 }
 
-function tileRef(value: unknown, path: string): TileRef {
+function tileRef(value: unknown, path: string, cols: number, rows: number): TileRef {
   const obj = record(value, path);
   return {
-    col: int(obj.col, `${path}.col`, 0, 11),
-    row: int(obj.row, `${path}.row`, 0, 10),
+    col: int(obj.col, `${path}.col`, 0, cols - 1),
+    row: int(obj.row, `${path}.row`, 0, rows - 1),
   };
 }
 
@@ -210,9 +213,9 @@ function parseRooms(value: unknown): RoomsContent {
   };
 }
 
-function parseArtSpec(value: unknown, path: string): ArtSpec {
+function parseArtSpec(value: unknown, path: string, cols: number, rows: number): ArtSpec {
   const obj = record(value, path);
-  const spec: ArtSpec = { tile: tileRef(obj.tile, `${path}.tile`) };
+  const spec: ArtSpec = { tile: tileRef(obj.tile, `${path}.tile`, cols, rows) };
   if (obj.tint !== undefined && obj.tint !== null && obj.tint !== '') {
     spec.tint = hexColor(obj.tint, `${path}.tint`);
     spec.tintAlpha = num(obj.tintAlpha, `${path}.tintAlpha`, 0, 1);
@@ -223,8 +226,9 @@ function parseArtSpec(value: unknown, path: string): ArtSpec {
 function parseArt(value: unknown): ArtContent {
   const obj = record(value, 'art');
   const art = {} as ArtContent;
-  for (const key of KENNEY_ART_KEYS) {
-    art[key] = parseArtSpec(obj[key], `art.${key}`);
+  for (const key of ROLE_KEYS) {
+    const sheet = (OWN_ART_KEYS as readonly string[]).includes(key) ? OWN_SHEET : KENNEY_SHEET;
+    art[key] = parseArtSpec(obj[key], `art.${key}`, sheet.cols, sheet.rows);
   }
   return art;
 }

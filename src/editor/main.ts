@@ -1,5 +1,5 @@
 import './editor.css';
-import { loadTileSheet } from '../game/art/tileArt';
+import { loadTileSheets } from '../game/art/tileArt';
 import { DEFAULT_CONTENT, setContent, type ArtKey, type GameContent } from '../game/content';
 import { ROOM, TILE, VIEW } from '../game/constants';
 import { parseContent } from '../game/systems/content';
@@ -38,7 +38,7 @@ function errorMessage(error: unknown): string {
 
 /** Mounts the dev-only content editor; `onPlay` is called after applying the draft. */
 export async function startEditor(onPlay: () => void): Promise<void> {
-  const sheet = await loadTileSheet();
+  const sheets = await loadTileSheets();
   const stored = loadStoredDraft();
 
   const root = el('div');
@@ -146,7 +146,7 @@ export async function startEditor(onPlay: () => void): Promise<void> {
   const ctx: EditorContext = {
     draft: stored ?? cloneDefault(),
     state,
-    sheet,
+    sheets,
     changed() {
       saveDraft();
       setStatus(EDITOR.status.draftSaved);

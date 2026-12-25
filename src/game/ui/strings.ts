@@ -61,15 +61,15 @@ export const EDITOR = {
   },
   art: {
     rolesTitle: 'Роли и спрайты',
-    pickerTitle: 'Тайл Kenney Tiny Dungeon (12×11)',
+    pickerTitleKenney: 'Тайл Kenney Tiny Dungeon (12×11)',
+    pickerTitleOwn: 'Свой тайлшит own-tiles.png (4×4)',
     tintTitle: 'Тонирование',
     tintEnable: 'Тонировать',
     tintColor: 'Цвет',
     tintAlpha: 'Прозрачность',
     ownArtBadge: 'свой',
-    ownArtTitle: 'Собственный спрайт',
     ownArtHint:
-      'Фаербол нарисован кодом (src/game/art/fireballArt.ts) в палитре игры, а не взят из тайлшита Kenney: выбор тайла и тонирование к нему не применяются. Спрайт поворачивается по направлению полёта.',
+      'Тайлы этой роли берутся из отдельного тайлшита public/assets/art/own-tiles.png (4×4 ячейки 16×16): фаербол лежит в r0c0, остальные ячейки прозрачные для будущих собственных тайлов. В игре спрайт поворачивается по направлению полёта.',
     roleLabels: {
       floor: 'Пол подвала',
       wall: 'Стена подвала',

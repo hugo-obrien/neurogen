@@ -1,5 +1,4 @@
-import { buildFireballCanvas } from '../game/art/fireballArt';
-import { ART_RULES, buildRoleCanvas } from '../game/art/tileArt';
+import { ART_RULES, artSheetFor, buildRoleCanvas, type ArtSheet } from '../game/art/tileArt';
 import {
   ROLE_KEYS,
   type ArtContent,
@@ -13,20 +12,13 @@ import { COLORS, KNIGHT, RAT, ROOM, TILE, VIEW } from '../game/constants';
 import { EDITOR } from '../game/ui/strings';
 import type { EditorContext, RoomKey } from './context';
 
+type Sheets = Record<ArtSheet, HTMLImageElement>;
+
 const roleCaches = new WeakMap<HTMLImageElement, Map<string, HTMLCanvasElement>>();
 const tintCaches = new WeakMap<HTMLCanvasElement, Map<string, HTMLCanvasElement>>();
-let fireballCanvas: HTMLCanvasElement | null = null;
 
-export function roleCanvas(
-  sheet: HTMLImageElement,
-  art: ArtContent,
-  role: ArtKey,
-): HTMLCanvasElement {
-  if (role === 'fireball') {
-    fireballCanvas ??= buildFireballCanvas();
-    return fireballCanvas;
-  }
-
+export function roleCanvas(sheets: Sheets, art: ArtContent, role: ArtKey): HTMLCanvasElement {
+  const sheet = sheets[artSheetFor(role)];
   let cache = roleCaches.get(sheet);
   if (!cache) {
     cache = new Map();
@@ -103,13 +95,13 @@ function marker(
 
 function drawRoomBase(
   ctx: CanvasRenderingContext2D,
-  sheet: HTMLImageElement,
+  sheets: Sheets,
   content: GameContent,
   room: RoomBase,
 ): void {
   const { cols, rows, originX, originY } = ROOM;
-  const floor = roleCanvas(sheet, content.art, room.floorRole);
-  const wall = roleCanvas(sheet, content.art, room.wallRole);
+  const floor = roleCanvas(sheets, content.art, room.floorRole);
+  const wall = roleCanvas(sheets, content.art, room.wallRole);
 
   for (let row = 0; row < rows; row++) {
     for (let col = 0; col < cols; col++) {
@@ -139,30 +131,30 @@ function drawSpriteAtBottom(
 
 function drawTavern(
   ctx: CanvasRenderingContext2D,
-  sheet: HTMLImageElement,
+  sheets: Sheets,
   content: GameContent,
   tavern: TavernRoomDef,
   showMarkers: boolean,
 ): void {
   const art = content.art;
-  const counter = roleCanvas(sheet, art, 'bar-counter');
+  const counter = roleCanvas(sheets, art, 'bar-counter');
   const counterBottom = tavern.counter.y + tavern.counter.height / 2;
   drawSpriteAtBottom(ctx, counter, tavern.counter.x, counterBottom);
   drawSpriteAtBottom(
     ctx,
-    roleCanvas(sheet, art, 'keeper'),
+    roleCanvas(sheets, art, 'keeper'),
     tavern.keeper.x,
     tavern.keeper.y,
     KNIGHT.originY,
   );
   drawSpriteAtBottom(
     ctx,
-    roleCanvas(sheet, art, 'knight'),
+    roleCanvas(sheets, art, 'knight'),
     tavern.spawn.x,
     tavern.spawn.y,
     KNIGHT.originY,
   );
-  drawSpriteAtBottom(ctx, roleCanvas(sheet, art, 'door-closed'), tavern.door.x, tavern.door.y, 1);
+  drawSpriteAtBottom(ctx, roleCanvas(sheets, art, 'door-closed'), tavern.door.x, tavern.door.y, 1);
 
   if (!showMarkers) return;
 
@@ -219,21 +211,27 @@ function drawTavern(
 
 function drawBasement(
   ctx: CanvasRenderingContext2D,
-  sheet: HTMLImageElement,
+  sheets: Sheets,
   content: GameContent,
   basement: BasementRoomDef,
   showMarkers: boolean,
 ): void {
   const art = content.art;
-  const rat = roleCanvas(sheet, art, 'rat');
+  const rat = roleCanvas(sheets, art, 'rat');
   drawSpriteAtBottom(
     ctx,
-    roleCanvas(sheet, art, 'knight'),
+    roleCanvas(sheets, art, 'knight'),
     basement.spawnFromOther.x,
     basement.spawnFromOther.y,
     KNIGHT.originY,
   );
-  drawSpriteAtBottom(ctx, roleCanvas(sheet, art, 'stairs-up'), basement.exit.x, basement.exit.y, 1);
+  drawSpriteAtBottom(
+    ctx,
+    roleCanvas(sheets, art, 'stairs-up'),
+    basement.exit.x,
+    basement.exit.y,
+    1,
+  );
   basement.ratSpawns.forEach((spawn, index) => {
     drawSpriteAtBottom(ctx, rat, spawn.x, spawn.y, RAT.originY);
     if (showMarkers) {
@@ -262,17 +260,17 @@ function drawStageRoom(canvas: HTMLCanvasElement, ctx: EditorContext): void {
   c.fillStyle = COLORS.background;
   c.fillRect(0, 0, VIEW.width, VIEW.height);
 
-  const { draft, sheet, state } = ctx;
+  const { draft, sheets, state } = ctx;
   const roomKey: RoomKey = state.room;
   const showMarkers = state.tab === 'rooms';
   if (roomKey === 'tavern') {
     const room = draft.rooms.tavern;
-    drawRoomBase(c, sheet, draft, room);
-    drawTavern(c, sheet, draft, room, showMarkers);
+    drawRoomBase(c, sheets, draft, room);
+    drawTavern(c, sheets, draft, room, showMarkers);
   } else {
     const room = draft.rooms.basement;
-    drawRoomBase(c, sheet, draft, room);
-    drawBasement(c, sheet, draft, room, showMarkers);
+    drawRoomBase(c, sheets, draft, room);
+    drawBasement(c, sheets, draft, room, showMarkers);
   }
 }
 
@@ -295,13 +293,13 @@ function drawShowcase(canvas: HTMLCanvasElement, ctx: EditorContext): void {
   c.fillStyle = COLORS.background;
   c.fillRect(0, 0, VIEW.width, VIEW.height);
 
-  const { draft, sheet, state } = ctx;
+  const { draft, sheets, state } = ctx;
   ROLE_KEYS.forEach((role, index) => {
     const col = index % SHOWCASE.cols;
     const row = Math.floor(index / SHOWCASE.cols);
     const cx = SHOWCASE.startX + col * SHOWCASE.colWidth;
     const cy = SHOWCASE.startY + row * SHOWCASE.rowHeight;
-    const image = roleCanvas(sheet, draft.art, role);
+    const image = roleCanvas(sheets, draft.art, role);
     const selected = role === state.artRole;
     const hovered = !selected && role === state.hoverRole;
     if (selected || hovered) {
@@ -315,10 +313,9 @@ function drawShowcase(canvas: HTMLCanvasElement, ctx: EditorContext): void {
       );
     }
     c.drawImage(image, Math.round(cx - image.width / 2), Math.round(cy - image.height / 2));
-    const spec = role === 'fireball' ? null : draft.art[role];
-    const title = spec
-      ? `${EDITOR.art.roleLabels[role]} · r${spec.tile.row}c${spec.tile.col}`
-      : `${EDITOR.art.roleLabels[role]} · ${EDITOR.art.ownArtBadge}`;
+    const spec = draft.art[role];
+    const sheetPrefix = artSheetFor(role) === 'own' ? `${EDITOR.art.ownArtBadge} · ` : '';
+    const title = `${EDITOR.art.roleLabels[role]} · ${sheetPrefix}r${spec.tile.row}c${spec.tile.col}`;
     c.font = 'bold 16px "Trebuchet MS", "Segoe UI", sans-serif';
     c.textAlign = 'center';
     c.textBaseline = 'middle';
@@ -358,15 +355,15 @@ function inside(
 
 /** Returns the role of the room sprite (or floor/wall cell) under the world point. */
 export function hitTestRoom(ctx: EditorContext, x: number, y: number): ArtKey | null {
-  const { draft, sheet, state } = ctx;
+  const { draft, sheets, state } = ctx;
   const art = draft.art;
 
   if (state.room === 'tavern') {
     const room = draft.rooms.tavern;
-    const door = roleCanvas(sheet, art, 'door-closed');
-    const knight = roleCanvas(sheet, art, 'knight');
-    const keeper = roleCanvas(sheet, art, 'keeper');
-    const counter = roleCanvas(sheet, art, 'bar-counter');
+    const door = roleCanvas(sheets, art, 'door-closed');
+    const knight = roleCanvas(sheets, art, 'knight');
+    const keeper = roleCanvas(sheets, art, 'keeper');
+    const counter = roleCanvas(sheets, art, 'bar-counter');
     if (
       inside(x, y, room.door.x - door.width / 2, room.door.y - door.height, door.width, door.height)
     ) {
@@ -411,9 +408,9 @@ export function hitTestRoom(ctx: EditorContext, x: number, y: number): ArtKey | 
     }
   } else {
     const room = draft.rooms.basement;
-    const rat = roleCanvas(sheet, art, 'rat');
-    const stairs = roleCanvas(sheet, art, 'stairs-up');
-    const knight = roleCanvas(sheet, art, 'knight');
+    const rat = roleCanvas(sheets, art, 'rat');
+    const stairs = roleCanvas(sheets, art, 'stairs-up');
+    const knight = roleCanvas(sheets, art, 'knight');
     for (const spawn of room.ratSpawns) {
       if (
         inside(
