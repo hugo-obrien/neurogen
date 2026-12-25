@@ -245,6 +245,7 @@ function parseTexts(value: unknown): TextsContent {
   const path = 'texts';
   const items = record(obj.items, `${path}.items`);
   const prompts = record(obj.prompts, `${path}.prompts`);
+  const mobile = record(obj.mobile, `${path}.mobile`);
   const locations = record(obj.locations, `${path}.locations`);
   const objectives = record(obj.objectives, `${path}.objectives`);
   const select = record(obj.select, `${path}.select`);
@@ -283,6 +284,13 @@ function parseTexts(value: unknown): TextsContent {
       talk: str(prompts.talk, `${path}.prompts.talk`),
       openDoor: str(prompts.openDoor, `${path}.prompts.openDoor`),
       exitBasement: str(prompts.exitBasement, `${path}.prompts.exitBasement`),
+    },
+    mobile: {
+      move: str(mobile.move, `${path}.mobile.move`),
+      attack: str(mobile.attack, `${path}.mobile.attack`),
+      action: str(mobile.action, `${path}.mobile.action`),
+      restart: str(mobile.restart, `${path}.mobile.restart`),
+      heroes: str(mobile.heroes, `${path}.mobile.heroes`),
     },
     locations: {
       tavern: str(locations.tavern, `${path}.locations.tavern`),

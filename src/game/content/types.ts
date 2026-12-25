@@ -177,6 +177,13 @@ export interface TextsContent {
     openDoor: string;
     exitBasement: string;
   };
+  mobile: {
+    move: string;
+    attack: string;
+    action: string;
+    restart: string;
+    heroes: string;
+  };
   locations: {
     tavern: string;
     basement: string;

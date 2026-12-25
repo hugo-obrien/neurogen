@@ -11,5 +11,6 @@
 | [0005](0005-proprietary-license.md) | Проприетарная лицензия на код игры (© Hugo O'Brien, Vain Labor) | Принято (2026-12-25) |
 | [0006](0006-character-select.md) | Выбор героя перед таверной: `SelectScene`, `CHARACTERS`, огненный шар мага | Принято (2026-12-25) |
 | [0007](0007-content-editor.md) | Контент-редактор `?editor` (dev) и data-driven `content/game.json`; текстуры из тайлшита в рантайме | Принято (2026-12-25) |
+| [0008](0008-mobile-controls.md) | Экранные органы управления на мобильных: детектор устройства + DOM-оверлей `MobileControls` | Принято (2026-12-25) |
 
 Шаблон нового ADR: `docs/ai/templates/adr.md`. Порядок: скопировать шаблон в `NNNN-kebab-case-title.md`, заполнить, добавить строку в таблицу выше.

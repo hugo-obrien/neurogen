@@ -572,6 +572,31 @@ export function buildTextsPanel(ctx: EditorContext): HTMLElement {
         () => texts.questComplete,
         (v) => (texts.questComplete = v),
       ),
+      field(
+        labels.mobileMove,
+        () => texts.mobile.move,
+        (v) => (texts.mobile.move = v),
+      ),
+      field(
+        labels.mobileAttack,
+        () => texts.mobile.attack,
+        (v) => (texts.mobile.attack = v),
+      ),
+      field(
+        labels.mobileAction,
+        () => texts.mobile.action,
+        (v) => (texts.mobile.action = v),
+      ),
+      field(
+        labels.mobileRestart,
+        () => texts.mobile.restart,
+        (v) => (texts.mobile.restart = v),
+      ),
+      field(
+        labels.mobileHeroes,
+        () => texts.mobile.heroes,
+        (v) => (texts.mobile.heroes = v),
+      ),
     ]),
   );
 

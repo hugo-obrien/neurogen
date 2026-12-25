@@ -21,6 +21,7 @@ import { Knight } from '../entities/Knight';
 import { Rat } from '../entities/Rat';
 import { directionTo, isInMeleeArc, nearestWithin } from '../systems/combat';
 import { isCharacterId } from '../systems/characters';
+import { detectMobileDevice } from '../systems/device';
 import {
   acceptQuest,
   canOpenBasementDoor,
@@ -33,6 +34,7 @@ import {
 import type { KeeperDialogueId, QuestState } from '../systems/quest';
 import { playSfx, SFX } from '../sfx';
 import { DialogueBox } from '../ui/DialogueBox';
+import { MobileControls } from '../ui/MobileControls';
 import { getUi, type UiStrings } from '../ui/strings';
 
 interface ControlKeys {
@@ -120,6 +122,12 @@ export class GameScene extends Phaser.Scene {
   private pointerActive = false;
   private nextAttackAt = 0;
 
+  private mobileControls: MobileControls | null = null;
+  private mobileAttackQueued = false;
+  private mobileInteractQueued = false;
+  private mobileRestartQueued = false;
+  private mobileBackQueued = false;
+
   constructor() {
     super('Game');
   }
@@ -157,6 +165,10 @@ export class GameScene extends Phaser.Scene {
     this.facing.set(0, 1);
     this.pointerActive = false;
     this.nextAttackAt = 0;
+    this.mobileAttackQueued = false;
+    this.mobileInteractQueued = false;
+    this.mobileRestartQueued = false;
+    this.mobileBackQueued = false;
 
     this.cameras.main.setBackgroundColor(COLORS.background);
 
@@ -185,31 +197,78 @@ export class GameScene extends Phaser.Scene {
     this.input.on(Phaser.Input.Events.POINTER_MOVE, this.handlePointerMove, this);
     this.input.on(Phaser.Input.Events.POINTER_DOWN, this.handlePointerDown, this);
 
+    this.setupMobileControls();
     this.buildLocation('tavern', tavern.spawn);
     this.cameras.main.fadeIn(180, FADE_COLOR.r, FADE_COLOR.g, FADE_COLOR.b);
+  }
+
+  private setupMobileControls(): void {
+    this.mobileControls?.destroy();
+    this.mobileControls = null;
+    if (!detectMobileDevice()) return;
+
+    this.mobileControls = new MobileControls(
+      {
+        onAttack: () => {
+          this.mobileAttackQueued = true;
+        },
+        onInteract: () => {
+          this.mobileInteractQueued = true;
+        },
+        onRestart: () => {
+          this.mobileRestartQueued = true;
+        },
+        onBack: () => {
+          this.mobileBackQueued = true;
+        },
+      },
+      this.ui.mobile,
+    );
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.mobileControls?.destroy();
+      this.mobileControls = null;
+    });
   }
 
   update(_time: number, delta: number): void {
     if (!this.keys) return;
 
-    if (Phaser.Input.Keyboard.JustDown(this.keys.back)) {
+    const mobileBack = this.mobileBackQueued;
+    const mobileRestart = this.mobileRestartQueued;
+    this.mobileBackQueued = false;
+    this.mobileRestartQueued = false;
+
+    if (Phaser.Input.Keyboard.JustDown(this.keys.back) || mobileBack) {
       this.scene.start('Select');
       return;
     }
 
-    if (Phaser.Input.Keyboard.JustDown(this.keys.restart)) {
+    if (Phaser.Input.Keyboard.JustDown(this.keys.restart) || mobileRestart) {
       this.scene.restart({ character: this.knight.character });
       return;
     }
 
-    if (this.isOver || this.transitioning) return;
+    const mobileAttack = this.mobileAttackQueued;
+    const mobileInteract = this.mobileInteractQueued;
+    this.mobileAttackQueued = false;
+    this.mobileInteractQueued = false;
 
-    const interactPressed = Phaser.Input.Keyboard.JustDown(this.keys.interact);
+    if (this.isOver) {
+      // Like a click on the defeat overlay, the touch attack/action buttons start a new run.
+      if (mobileAttack || mobileInteract) {
+        this.scene.restart({ character: this.knight.character });
+      }
+      return;
+    }
+
+    if (this.transitioning) return;
+
+    const interactPressed = Phaser.Input.Keyboard.JustDown(this.keys.interact) || mobileInteract;
 
     if (this.dialogue.isOpen) {
       this.knight.setVelocity(0, 0);
       this.knight.syncVisuals();
-      if (interactPressed) this.advanceDialogue();
+      if (interactPressed || mobileAttack) this.advanceDialogue();
       return;
     }
 
@@ -218,8 +277,16 @@ export class GameScene extends Phaser.Scene {
 
     if (this.pointerActive) this.updateFacing(pointer.x, pointer.y);
 
-    const inputX = (this.keys.right.isDown ? 1 : 0) - (this.keys.left.isDown ? 1 : 0);
-    const inputY = (this.keys.down.isDown ? 1 : 0) - (this.keys.up.isDown ? 1 : 0);
+    const stick = this.mobileControls?.move();
+    let inputX = (this.keys.right.isDown ? 1 : 0) - (this.keys.left.isDown ? 1 : 0);
+    let inputY = (this.keys.down.isDown ? 1 : 0) - (this.keys.up.isDown ? 1 : 0);
+    if (stick && (stick.x !== 0 || stick.y !== 0)) {
+      // On mobile the joystick both moves the hero and aims the next attack.
+      inputX = stick.x;
+      inputY = stick.y;
+      this.facing.set(stick.x, stick.y);
+      this.knight.setFlipX(stick.x < 0);
+    }
     this.knight.move(inputX, inputY);
 
     for (const rat of this.rats) {
@@ -238,6 +305,7 @@ export class GameScene extends Phaser.Scene {
     else this.hidePrompt();
 
     if (interactPressed && this.nearby) this.interact(this.nearby);
+    else if (mobileAttack) this.tryAttack();
   }
 
   // ---------------------------------------------------------------------------

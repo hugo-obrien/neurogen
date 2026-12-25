@@ -148,6 +148,13 @@
       "openDoor": "Открыть дверь",
       "exitBasement": "Выйти наверх"
     },
+    "mobile": {
+      "move": "Движение",
+      "attack": "Удар",
+      "action": "Действие",
+      "restart": "Заново",
+      "heroes": "Герои"
+    },
     "locations": {
       "tavern": "Таверна",
       "basement": "Подвал"

@@ -72,10 +72,12 @@ describe('shipped game.json', () => {
     expect(parsedLegacy.art.fireball.sheet).toBe('own');
   });
 
-  it('ships all dialogue lines and four hero names', () => {
+  it('ships all dialogue lines, four hero names and mobile control labels', () => {
     expect(DEFAULT_CONTENT.texts.dialogues.offer).toHaveLength(2);
     expect(DEFAULT_CONTENT.texts.dialogues.reward).toHaveLength(2);
     expect(DEFAULT_CONTENT.texts.characters.wizard.name).toBe('Маг');
+    expect(DEFAULT_CONTENT.texts.mobile.attack).toBe('Удар');
+    expect(DEFAULT_CONTENT.texts.mobile.heroes).toBe('Герои');
   });
 });
 

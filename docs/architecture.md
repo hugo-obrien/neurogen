@@ -1,7 +1,7 @@
 # Архитектура
 
-- **Версия:** 0.9 (2026-12-25)
-- **Статус:** описывает фактическое состояние (M0 + хпбары + срез «Таверна и подвал» + выбор героя + M2: CC0-графика и звук + M2.5: data-driven контент, dev-редактор `?editor` и отдельный собственный тайлшит с фаерболом); планы расширения помечены явно.
+- **Версия:** 0.10 (2026-12-25)
+- **Статус:** описывает фактическое состояние (M0 + хпбары + срез «Таверна и подвал» + выбор героя + M2: CC0-графика и звук + M2.5: data-driven контент, dev-редактор `?editor`, свой тайлшит + M2.6: экранные органы управления на мобильных); планы расширения помечены явно.
 
 ## 1. Обзор
 
@@ -27,8 +27,10 @@ index.html
                  ├─ systems/health.ts          чистые функции здоровья (без Phaser)
                  ├─ systems/quest.ts           чистый автомат квеста (без Phaser)
                  ├─ systems/content.ts         строгая валидация game.json (без Phaser)
+                 ├─ systems/device.ts          isMobileDevice/detectMobileDevice (чистая проверка среды, без Phaser)
                  ├─ ui/HealthBar.ts            мировой хпбар (Container)
                  ├─ ui/DialogueBox.ts          панель диалога
+                 ├─ ui/MobileControls.ts       DOM-оверлей тач-управления (джойстик + кнопки; только на мобильных)
                  ├─ ui/strings.ts              getUi() (строки из content.texts), FONT_FAMILY, EDITOR (подписи редактора)
                  ├─ sfx.ts                     SFX/SFX_VOLUME/playSfx (4 звука)
                  └─ constants.ts               VIEW, TILE, ROOM, DEPTHS, CHARACTER_IDS/CharacterId, геометрия KNIGHT/RAT, SELECT_SCREEN
@@ -83,6 +85,8 @@ src/
       characters.test.ts      7 юнит-тестов
       combat.ts               normalize, directionTo, isInMeleeArc, nearestWithin
       combat.test.ts          17 юнит-тестов
+      device.ts               isMobileDevice(env), detectMobileDevice(): проверка мобильного устройства
+      device.test.ts          5 юнит-тестов
       health.ts               healthRatio, healthBarColor, HEALTH_COLORS
       health.test.ts          8 юнит-тестов
       quest.ts                createQuestState, keeperMarker, keeperDialogue, acceptQuest,
@@ -91,6 +95,7 @@ src/
     ui/
       DialogueBox.ts          панель диалога: имя говорящего, текст, «E / ЛКМ — далее»
       HealthBar.ts            мировой хпбар (Container): контур, трек, заполнение
+      MobileControls.ts       тач-управление: джойстик (движение+прицел), «Удар», E, «Заново», «Герои»
       strings.ts              FONT_FAMILY, getUi(), EDITOR (русский)
 public/
   favicon.svg
@@ -132,26 +137,28 @@ docs/                         проектная и агентская доку�
   7. `wallGroup = physics.add.staticGroup()` и постоянный коллайдер «герой–`wallGroup`»; зоны стен пересоздаются вместе с локацией.
   8. `createHud()`, `createPrompt()`, `new DialogueBox(this)` — постоянные элементы интерфейса.
   9. Подписка на `pointermove` и `pointerdown` (InputPlugin сцены сам снимает слушатели при shutdown/restart).
-  10. `buildLocation('tavern', tavern.spawn)` и `cameras.main.fadeIn(180)`.
+  10. `setupMobileControls()` — если `detectMobileDevice()` истинно, создаёт DOM-оверлей `MobileControls` поверх канваса (строки `ui.mobile` из контента) и подписывается на `SHUTDOWN` сцены для его удаления; на десктопе оверлей не создаётся.
+  11. `buildLocation('tavern', tavern.spawn)` и `cameras.main.fadeIn(180)`.
 
 ### 3.4. Кадр (`update(time, delta)`)
 
-1. `JustDown(Esc)` → `scene.start('Select')` (работает в любой момент, в том числе в диалоге и после поражения).
-2. `JustDown(R)` → `scene.restart({ character: this.knight.character })` (тот же герой; работает в любой момент, в том числе в диалоге и после поражения).
-3. Если `isOver` или `transitioning` — выход.
-4. Если открыт диалог: скорость героя обнуляется; `E` (`JustDown`) → `advanceDialogue()`; выход (движение, атака и взаимодействие отключены; огненные шары в полёте замирают).
+1. Считываются мобильные очереди `mobileBackQueued`/`mobileRestartQueued` (сбрасываются); `JustDown(Esc)` или кнопка «Герои» → `scene.start('Select')` (работает в любой момент, в том числе в диалоге и после поражения).
+2. `JustDown(R)` или кнопка «Заново» → `scene.restart({ character: this.knight.character })` (тот же герой; работает в любой момент).
+3. Считываются `mobileAttackQueued`/`mobileInteractQueued`. Если `isOver`: на мобильном «Удар»/`E` перезапускают забег (как клик по оверлею поражения), иначе выход. Если `transitioning` — выход.
+4. `interactPressed = JustDown(E) || mobileInteract`. Если открыт диалог: скорость героя обнуляется; `interactPressed || mobileAttack` → `advanceDialogue()`; выход (движение, атака и взаимодействие отключены; огненные шары в полёте замирают).
 5. Если мышь уже двигали/кликали — `updateFacing(pointer.x, pointer.y)`: вектор от героя к курсору, `flipX` по знаку `x`.
-6. Горизонтальная и вертикальная оси из `WASD` → `knight.move()` (нормализация диагонали, скорость из контента).
+6. Горизонтальная и вертикальная оси из `WASD` → `inputX/inputY`; если джойстик `mobileControls.move()` активен (вектор ≠ 0), его вектор заменяет оси, а `facing` и `flipX` выставляются по джойстику (движение + прицел). Затем `knight.move(inputX, inputY)` (нормализация диагонали, скорость из контента).
 7. `rat.think(knight.x, knight.y, now)` — скорость к герою и разворот по горизонтали, если крыса жива и не оглушена (в таверне список `rats` пуст).
 8. `updateFireballs(now, delta)` — движение огненных шаров и проверка попаданий/границ/времени жизни.
 9. `syncVisuals()` у героя и живых крыс: `depth = y`, позиция тени и хпбара.
 10. `nearby = findInteractable()`: близость к точке разговора (таверна, `keeper`), к двери (таверна, `door`) или к лестнице (подвал, `exit`) в радиусе `content.balance.interactRadius` (по умолчанию 80 px). Если что-то доступно — `showPrompt(label)`, иначе `hidePrompt()`.
-11. `JustDown(E)` при `nearby` → `interact(nearby)`.
+11. `interactPressed` при `nearby` → `interact(nearby)`; иначе `mobileAttack` → `tryAttack()`.
 
 ### 3.5. Ввод
 
 - **Клавиатура:** `KeyboardPlugin.addKey` для `W, A, S, D, E, R, Esc`; одноразовые нажатия читаются через `Phaser.Input.Keyboard.JustDown`.
 - **Мышь:** `pointermove` выставляет `pointerActive`; `pointerdown` (ЛКМ): если открыт диалог — `advanceDialogue()`; если идёт переход — игнор; если `isOver` — `scene.restart({ character: knight.character })`; иначе прицел и `tryAttack()`.
+- **Мобильные (тач):** `MobileControls` — DOM-оверлей, позиционируемый по `canvas.getBoundingClientRect()` (обновляется на `resize`/`orientationchange`), с `pointer-events: none` у корня и `pointer-events: auto` у элементов; поэтому нажатия на элементы не доходят до Phaser-канваса, а тапы по самому канвасу продолжают работать как мышь. Джойстик (слева внизу) отслеживает один `pointerId` через `pointerdown` на зоне и `pointermove/up/cancel` на `window`, отдаёт нормированный вектор (мёртвая зона 12% хода, ход 30% размера зоны) и двигает ручку; кнопки «Удар»/`E` (справа внизу) и «Заново»/«Герои» (сверху по центру) на `pointerdown` лишь выставляют флаги-очереди сцены (`mobileAttackQueued`, `mobileInteractQueued`, `mobileRestartQueued`, `mobileBackQueued`), которые разбираются в `update()` — так мультитач (джойстик + удар одновременно) и порядок действий не зависят от момента DOM-события. При `scene.restart`/переходе на `Select` сцена на `SHUTDOWN` уничтожает оверлей; новый `create()` создаёт его заново.
 - Координаты курсора (`pointer.x/y`) совпадают с мировыми, потому что камера неподвижна и не скроллится.
 
 ### 3.6. Локации и переходы
@@ -200,6 +207,14 @@ docs/                         проектная и агентская доку�
 - **Сохранение и запуск:** любое изменение сохраняет черновик в `localStorage`, обновляет предпросмотр и статус. «Скачать game.json» валидирует черновик и скачивает файл `game.json`; «Загрузить JSON» и «Применить JSON» разбирают через `parseContent` (ошибка показывается в статусе, черновик не меняется); «Сбросить» возвращает `DEFAULT_CONTENT` и очищает `localStorage`; «Играть» валидирует черновик, вызывает `setContent`, убирает DOM редактора и запускает `createGame` без перезагрузки. После перезагрузки `?editor` черновик восстанавливается.
 - **Границы:** звук не редактируется; число крыс берётся из `basement.ratSpawns.length`, текст диалога автоматически не меняется; сетка может сделать комнату непроходимой — валидатор проверяет только формат.
 
+### 3.11. Мобильное управление
+
+- **Проверка устройства:** `systems/device.ts::detectMobileDevice()` читает `navigator.userAgent`, `navigator.maxTouchPoints` и `matchMedia('(pointer: coarse)')` и вызывает чистую `isMobileDevice(env)`: мобильный, если User-Agent матчится на `Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile|Windows Phone` **или** (`coarsePointer && maxTouchPoints > 0` — покрывает iPadOS с десктопным Macintosh-UA и планшеты). Десктоп с тачскрином, но точным указателем (`pointer: fine`) мобильным не считается. Проверка выполняется в `GameScene.create()` (на `SelectScene` оверлея нет).
+- **Оверлей:** `ui/MobileControls.ts` создаёт `div[data-testid="mobile-controls"]`, позиционирует его по `canvas.getBoundingClientRect()` (обновление на `resize`/`orientationchange`), чтобы координаты совпадали с `FIT`-масштабированным канвасом. Внутри: зона джойстика `mobile-stick` (слева внизу, база 124 px, ручка 52 px), кнопки `mobile-interact` (`E`) и `mobile-attack` («Удар») справа внизу, `mobile-restart` («Заново») и `mobile-back` («Герои») сверху по центру. Подписи и `aria-label` — из `content.texts.mobile` (`move`, `attack`, `action`, `restart`, `heroes`), поэтому их можно менять в редакторе («Тексты» → «HUD и общие»). Стили — в `src/style.css` (классы `.mobile-*`), `#game canvas` имеет `touch-action: none`.
+- **Джойстик:** `pointerdown` на `mobile-stick` запоминает `pointerId` (второй палец на зоне игнорируется); `pointermove/up/cancel` слушаются на `window` (без `setPointerCapture` — работает и для синтетических событий). Вектор от центра зоны ограничивается ходом 30% размера зоны, мёртвая зона — 12% хода; ручка сдвигается через `transform`, `move()` возвращает единичный вектор или `{0,0}`. `update()` при активном джойстике заменяет им оси `WASD` и выставляет `facing`/`flipX` (прицел для удара/огненного шара).
+- **Кнопки:** `pointerdown` добавляет класс `is-pressed` и вызывает колбэк сцены, который лишь ставит флаг (`mobileAttackQueued`, `mobileInteractQueued`, `mobileRestartQueued`, `mobileBackQueued`); флаги сбрасываются и обрабатываются в `update()` (см. §3.4): «Удар» = ЛКМ (в диалоге листает реплику, на поражении перезапускает), `E` = взаимодействие/диалог, «Заново»/«Герои» = `R`/`Esc`. Мультитач работает: джойстик и кнопка удара — разные `pointerId` и независимые обработчики.
+- **Жизненный цикл:** оверлей создаётся в `create()` и уничтожается по `SHUTDOWN` сцены (`scene.restart` и переход на `Select`), поэтому после рестарта остаётся ровно один экземпляр, а на экране выбора его нет. Синтетические DOM-события с `pointerId` и `pointerType: 'touch'` позволяют проверять управление в headless Chrome (см. `docs/testing.md` §5).
+
 ## 4. Система координат и 3/4-рендеринг
 
 Подробно — в `docs/decisions/0004-three-quarter-view-rendering.md`. Кратко:
@@ -245,9 +260,9 @@ sprite.rotation = angle
 
 ## 7. Тестирование
 
-- **Юнит-тесты (Vitest, Node):** `src/game/systems/*.test.ts` — чистая математика, характеристики героев, здоровье, квест и валидация контента; сейчас 54 теста в пяти файлах (`combat.test.ts` — 17, `characters.test.ts` — 7, `health.test.ts` — 8, `quest.test.ts` — 13, `content.test.ts` — 9). Запуск: `npm.cmd run test`.
+- **Юнит-тесты (Vitest, Node):** `src/game/systems/*.test.ts` — чистая математика, характеристики героев, здоровье, квест, валидация контента и проверка мобильного устройства; сейчас 59 тестов в шести файлах (`combat.test.ts` — 17, `characters.test.ts` — 7, `health.test.ts` — 8, `quest.test.ts` — 13, `content.test.ts` — 9, `device.test.ts` — 5). Запуск: `npm.cmd run test`.
 - **Статическая проверка:** `tsc --noEmit` (strict), ESLint, Prettier.
-- **Ручная проверка в браузере:** dev-сервер + чек-лист из `docs/ai/skills/playtest/SKILL.md` (M2: 29 автопроверок ассетов и SFX; M2.5: 22 автопроверки редактора и data-driven игры — см. `docs/testing.md` §5).
+- **Ручная проверка в браузере:** dev-сервер + чек-лист из `docs/ai/skills/playtest/SKILL.md` (M2: 29 автопроверок ассетов и SFX; M2.5: 29 автопроверок редактора и data-driven игры; M2.6: 9 автопроверок мобильного управления — см. `docs/testing.md` §5).
 - **Отладка и скриптовые проверки:** в dev-режиме `main.ts` публикует игру как `window.__KNIGHT_QUEST__` (в production отсутствует), сцены доступны как `scene.getScene('Select')` и `scene.getScene('Game')`; в режиме `?editor` до нажатия «Играть» доступен `window.__EDITOR__` (`draft`, `state`, `rerender` и т.д.). Методика и фактические прогоны — в `docs/testing.md` §5.
 - **Сборка:** `vite build` → `dist/`; `base: './'` позволяет хостить из подкаталога. Phaser даёт чанк ~1.2 МБ (≈320 КБ gzip); лимит предупреждения в `vite.config.ts` поднят до 1600 КБ. Чанк редактора в production не загружается (динамический импорт под `import.meta.env.DEV`).
 
@@ -270,7 +285,7 @@ src/game/
 
 ## 9. Соглашения об именовании
 
-- Файлы классов — `PascalCase.ts` (`Knight.ts`, `Rat.ts`, `GameScene.ts`, `DialogueBox.ts`), модули функций — `camelCase.ts` (`combat.ts`, `health.ts`, `quest.ts`, `content.ts`, `tileArt.ts`), модули редактора — `camelCase.ts` (`main.ts`, `panels.ts`, `preview.ts`, `dom.ts`, `context.ts`).
+- Файлы классов — `PascalCase.ts` (`Knight.ts`, `Rat.ts`, `GameScene.ts`, `DialogueBox.ts`, `MobileControls.ts`), модули функций — `camelCase.ts` (`combat.ts`, `health.ts`, `quest.ts`, `content.ts`, `device.ts`, `tileArt.ts`), модули редактора — `camelCase.ts` (`main.ts`, `panels.ts`, `preview.ts`, `dom.ts`, `context.ts`).
 - Ключи текстур — `kebab-case` или простое слово (`floor`, `wall`, `tavern-floor`, `tavern-wall`, `knight`, `greatsword`, `rogue`, `wizard`, `fireball`, `rat`, `keeper`, `bar-counter`, `door-closed`, `door-open`, `stairs-up`, `key-icon`, `mug-icon`, `slash`); id героя совпадает с ключом его текстуры (`TEXTURES[id]`), роль в `content.art` (все 15, включая `fireball`) — с ключом текстуры; тайлшит роли задаёт `content.art[role].sheet` (`kenney` — `tilemap_packed.png` 12×11 или `own` — `public/assets/art/own-tiles.png` 4×4, генератор `tools/art/generate-own-sheet.mjs`; по умолчанию `fireball` → `own`, остальные → `kenney`); у звуков `public/assets/sfx/<key>.ogg` (`SFX`).
 - Сцены — суффикс `Scene`; константы — `UPPER_SNAKE_CASE`; экспортируемые типы — `PascalCase`; `data-testid` в редакторе — `kebab-case` (`role-knight`, `tile-r9c3`, `room-tool`, `bal-hero-damage`).
 - Импорты только типов — `import type ...` (правило ESLint `consistent-type-imports`).

@@ -64,8 +64,8 @@ src/game/scenes/SelectScene.ts выбор героя: 4 карточки, кли
 src/game/scenes/PreloadScene.ts загрузка двух тайлшитов (Kenney + own-tiles) и 4 OGG, сборка 15 текстур из content.art и эффектов → Select
 src/game/scenes/GameScene.ts  сцена игры: таверна и подвал по content.rooms, квест, бой, HUD
 src/game/entities/          Knight (герой по id), Rat (спрайты с физикой и хпбарами)
-src/game/systems/           чистая логика без Phaser (combat.ts, characters.ts, health.ts, quest.ts, content.ts + тесты)
-src/game/ui/                DialogueBox.ts, HealthBar.ts, strings.ts (getUi() из content.texts + EDITOR)
+src/game/systems/           чистая логика без Phaser (combat.ts, characters.ts, health.ts, quest.ts, content.ts, device.ts + тесты)
+src/game/ui/                DialogueBox.ts, HealthBar.ts, MobileControls.ts (тач-оверлей), strings.ts (getUi() из content.texts + EDITOR)
 public/assets/art/own-tiles.png  собственный тайлшит 64×64 (4×4 тайла 16×16, r0c0 = фаербол), грузится игрой
 public/assets/sfx/          4 OGG из jsfxr (ключи = имена файлов)
 public/assets/vendor/       kenney-tiny-dungeon — исходный CC0-пак (tilemap_packed.png 12×11 используется в рантайме)
