@@ -1,5 +1,5 @@
-import { artSheetFor, SHEETS } from '../game/art/tileArt';
-import { ROLE_KEYS, FLOOR_ROLES, WALL_ROLES } from '../game/content';
+import { SHEETS } from '../game/art/tileArt';
+import { ROLE_KEYS, FLOOR_ROLES, WALL_ROLES, type ArtSheet } from '../game/content';
 import { CHARACTER_IDS, type CharacterId } from '../game/constants';
 import { parseContent } from '../game/systems/content';
 import { characterStats } from '../game/systems/characters';
@@ -16,42 +16,65 @@ export function buildArtPanel(ctx: EditorContext): HTMLElement {
   const wrap = el('div', 'panel');
   wrap.appendChild(section(EDITOR.art.rolesTitle));
 
+  const role = ctx.state.artRole;
+  const spec = ctx.draft.art[role];
+  const sheetId = spec.sheet;
+  const sheet = SHEETS[sheetId];
+  const sheetImage = ctx.sheets[sheetId];
+  const sheetOptions: { value: ArtSheet; label: string }[] = [
+    { value: 'kenney', label: EDITOR.art.sheetKenney },
+    { value: 'own', label: EDITOR.art.sheetOwn },
+  ];
+  const sheetSelect = selectEl(
+    sheetOptions,
+    sheetId,
+    (value) => {
+      spec.sheet = value;
+      const next = SHEETS[value];
+      if (spec.tile.col >= next.cols || spec.tile.row >= next.rows) {
+        spec.tile = { col: 0, row: 0 };
+      }
+      ctx.rerender();
+    },
+    'art-sheet',
+  );
+  const sheetRow = el('div', 'sheet-row');
+  sheetRow.appendChild(
+    row(`${EDITOR.art.sheetLabel}: ${EDITOR.art.roleLabels[role]}`, sheetSelect),
+  );
+  wrap.appendChild(sheetRow);
+
   const list = el('div', 'role-list');
-  for (const role of ROLE_KEYS) {
-    const spec = ctx.draft.art[role];
-    const selected = role === ctx.state.artRole;
-    const own = artSheetFor(role) === 'own';
+  for (const itemRole of ROLE_KEYS) {
+    const itemSpec = ctx.draft.art[itemRole];
+    const selected = itemRole === role;
+    const own = itemSpec.sheet === 'own';
     const item = button(
       '',
       () => {
-        ctx.state.artRole = role;
+        ctx.state.artRole = itemRole;
         ctx.rerender();
       },
-      { className: `role-item${selected ? ' active' : ''}`, testId: `role-${role}` },
+      { className: `role-item${selected ? ' active' : ''}`, testId: `role-${itemRole}` },
     );
-    const preview = roleCanvas(ctx.sheets, ctx.draft.art, role);
+    const preview = roleCanvas(ctx.sheets, ctx.draft.art, itemRole);
     const thumb = el('canvas', 'role-thumb');
     thumb.width = preview.width;
     thumb.height = preview.height;
     thumb.getContext('2d')?.drawImage(preview, 0, 0);
     item.append(
       thumb,
-      el('span', 'role-name', EDITOR.art.roleLabels[role]),
+      el('span', 'role-name', EDITOR.art.roleLabels[itemRole]),
       el(
         'span',
         'role-coords',
-        `${own ? `${EDITOR.art.ownArtBadge} · ` : ''}r${spec.tile.row}c${spec.tile.col}`,
+        `${own ? `${EDITOR.art.ownArtBadge} · ` : ''}r${itemSpec.tile.row}c${itemSpec.tile.col}`,
       ),
     );
     list.appendChild(item);
   }
   wrap.appendChild(list);
 
-  const role = ctx.state.artRole;
-  const spec = ctx.draft.art[role];
-  const sheetId = artSheetFor(role);
-  const sheet = SHEETS[sheetId];
-  const sheetImage = ctx.sheets[sheetId];
   wrap.appendChild(
     section(sheetId === 'own' ? EDITOR.art.pickerTitleOwn : EDITOR.art.pickerTitleKenney),
   );

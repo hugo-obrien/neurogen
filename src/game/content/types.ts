@@ -104,7 +104,13 @@ export interface TileRef {
   row: number;
 }
 
+export const ART_SHEETS = ['kenney', 'own'] as const;
+
+export type ArtSheet = (typeof ART_SHEETS)[number];
+
 export interface ArtSpec {
+  /** Which tilesheet `tile` coordinates refer to. */
+  sheet: ArtSheet;
   tile: TileRef;
   /** Optional colorize overlay (blended over opaque pixels). */
   tint?: string;
@@ -117,12 +123,7 @@ export const KENNEY_SHEET = { cols: 12, rows: 11 } as const;
 /** Own-art tilesheet (`public/assets/art/own-tiles.png`): 4x4 tiles of 16x16. */
 export const OWN_SHEET = { cols: 4, rows: 4 } as const;
 
-/** Roles drawn in the project's own tilesheet (slot r0c0 = fireball). */
-export const OWN_ART_KEYS = ['fireball'] as const;
-
-export type OwnArtKey = (typeof OWN_ART_KEYS)[number];
-
-/** All sprite role keys in showcase order (14 from Kenney + 1 from the own sheet). */
+/** All sprite role keys in showcase order. */
 export const ROLE_KEYS = [
   'floor',
   'wall',
@@ -143,10 +144,10 @@ export const ROLE_KEYS = [
 
 export type ArtKey = (typeof ROLE_KEYS)[number];
 
-/** Kenney-mapped roles inside `content.art` (all roles except the own-sheet ones). */
-export const KENNEY_ART_KEYS: readonly Exclude<ArtKey, OwnArtKey>[] = ROLE_KEYS.filter(
-  (key): key is Exclude<ArtKey, OwnArtKey> => !(OWN_ART_KEYS as readonly string[]).includes(key),
-);
+/** Default tilesheet for a role when `sheet` is omitted (old drafts/JSON). */
+export function defaultArtSheet(role: ArtKey): ArtSheet {
+  return role === 'fireball' ? 'own' : 'kenney';
+}
 
 export type ArtContent = Record<ArtKey, ArtSpec>;
 

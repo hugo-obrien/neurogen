@@ -1,8 +1,9 @@
-import { ART_RULES, artSheetFor, buildRoleCanvas, type ArtSheet } from '../game/art/tileArt';
+import { ART_RULES, buildRoleCanvas } from '../game/art/tileArt';
 import {
   ROLE_KEYS,
   type ArtContent,
   type ArtKey,
+  type ArtSheet,
   type BasementRoomDef,
   type GameContent,
   type RoomBase,
@@ -18,13 +19,13 @@ const roleCaches = new WeakMap<HTMLImageElement, Map<string, HTMLCanvasElement>>
 const tintCaches = new WeakMap<HTMLCanvasElement, Map<string, HTMLCanvasElement>>();
 
 export function roleCanvas(sheets: Sheets, art: ArtContent, role: ArtKey): HTMLCanvasElement {
-  const sheet = sheets[artSheetFor(role)];
+  const spec = art[role];
+  const sheet = sheets[spec.sheet];
   let cache = roleCaches.get(sheet);
   if (!cache) {
     cache = new Map();
     roleCaches.set(sheet, cache);
   }
-  const spec = art[role];
   const id = `${role}|${spec.tile.col},${spec.tile.row}|${spec.tint ?? ''}|${spec.tintAlpha ?? ''}`;
   const cached = cache.get(id);
   if (cached) return cached;
@@ -314,7 +315,7 @@ function drawShowcase(canvas: HTMLCanvasElement, ctx: EditorContext): void {
     }
     c.drawImage(image, Math.round(cx - image.width / 2), Math.round(cy - image.height / 2));
     const spec = draft.art[role];
-    const sheetPrefix = artSheetFor(role) === 'own' ? `${EDITOR.art.ownArtBadge} · ` : '';
+    const sheetPrefix = spec.sheet === 'own' ? `${EDITOR.art.ownArtBadge} · ` : '';
     const title = `${EDITOR.art.roleLabels[role]} · ${sheetPrefix}r${spec.tile.row}c${spec.tile.col}`;
     c.font = 'bold 16px "Trebuchet MS", "Segoe UI", sans-serif';
     c.textAlign = 'center';

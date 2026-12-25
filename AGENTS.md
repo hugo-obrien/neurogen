@@ -57,7 +57,7 @@ src/editor/                 dev-only редактор контента: main.ts,
 src/game/content/           game.json (баланс, комнаты, арт, тексты) + types.ts + index.ts (getContent/setContent)
 src/game/constants.ts       раскладка/геометрия: VIEW, TILE, ROOM, DEPTHS, CHARACTER_IDS, KNIGHT/RAT (тела, origin, хпбары), SELECT_SCREEN
 src/game/createGame.ts      конфиг Phaser (сцены: PreloadScene → SelectScene → GameScene)
-src/game/art/tileArt.ts     SHEETS (kenney 12×11 + own 4×4), artSheetFor, ART_RULES, buildRoleCanvas, createArtTextures, loadTileSheets
+src/game/art/tileArt.ts     SHEETS (kenney 12×11 + own 4×4), ART_RULES, buildRoleCanvas, createArtTextures, loadTileSheets (лист роли — из content.art[role].sheet)
 src/game/art/textures.ts    TEXTURES + собственные эффекты (тень, дуга, иконки)
 src/game/sfx.ts             SFX, SFX_VOLUME, playSfx (4 звука; OGG грузит PreloadScene)
 src/game/scenes/SelectScene.ts выбор героя: 4 карточки, клик или клавиши 1–4

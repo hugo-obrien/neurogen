@@ -2,11 +2,11 @@ import type Phaser from 'phaser';
 import { PIXEL_SCALE } from '../constants';
 import {
   KENNEY_SHEET,
-  OWN_ART_KEYS,
   OWN_SHEET,
   ROLE_KEYS,
   type ArtContent,
   type ArtKey,
+  type ArtSheet,
   type ArtSpec,
 } from '../content/types';
 
@@ -16,8 +16,6 @@ export const SHEET_URL = 'assets/vendor/kenney-tiny-dungeon/tilemap_packed.png';
 export const OWN_SHEET_KEY = 'own-tiles';
 export const OWN_SHEET_URL = 'assets/art/own-tiles.png';
 const SHEET_TILE = 16;
-
-export type ArtSheet = 'kenney' | 'own';
 
 export interface SheetDef {
   key: string;
@@ -31,11 +29,6 @@ export const SHEETS: Record<ArtSheet, SheetDef> = {
   kenney: { key: SHEET_KEY, url: SHEET_URL, cols: KENNEY_SHEET.cols, rows: KENNEY_SHEET.rows },
   own: { key: OWN_SHEET_KEY, url: OWN_SHEET_URL, cols: OWN_SHEET.cols, rows: OWN_SHEET.rows },
 };
-
-/** Which tilesheet a role's tile coordinates refer to. */
-export function artSheetFor(role: ArtKey): ArtSheet {
-  return (OWN_ART_KEYS as readonly string[]).includes(role) ? 'own' : 'kenney';
-}
 
 /** How a role's texture is assembled from its 16x16 source tile. */
 export type ArtRule = 'tile' | 'character' | 'wall' | 'counter';
@@ -137,9 +130,8 @@ function defineRoleTexture(scene: Phaser.Scene, key: string, canvas: HTMLCanvasE
 }
 
 /**
- * Creates (or replaces) all 15 role textures on a Phaser scene: 14 roles from
- * the Kenney tilesheet and the fireball from the project's own tilesheet, each
- * placed by `content.art`.
+ * Creates (or replaces) all 15 role textures on a Phaser scene, each from the
+ * tilesheet named by its `content.art` spec (Kenney or the project's own sheet).
  */
 export function createArtTextures(scene: Phaser.Scene, art: ArtContent): void {
   const sources: Record<ArtSheet, CanvasImageSource> = {
@@ -147,8 +139,8 @@ export function createArtTextures(scene: Phaser.Scene, art: ArtContent): void {
     own: scene.textures.get(SHEETS.own.key).getSourceImage() as CanvasImageSource,
   };
   for (const key of ROLE_KEYS) {
-    const sheet = artSheetFor(key);
-    defineRoleTexture(scene, key, buildRoleCanvas(sources[sheet], ART_RULES[key], art[key]));
+    const spec = art[key];
+    defineRoleTexture(scene, key, buildRoleCanvas(sources[spec.sheet], ART_RULES[key], spec));
   }
 }
 

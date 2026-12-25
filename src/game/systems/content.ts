@@ -1,11 +1,13 @@
 import { CHARACTER_IDS, ROOM, type CharacterId } from '../constants';
 import {
+  ART_SHEETS,
   KENNEY_SHEET,
-  OWN_ART_KEYS,
   OWN_SHEET,
   ROLE_KEYS,
   FLOOR_ROLES,
   WALL_ROLES,
+  defaultArtSheet,
+  type ArtSheet,
   type ArtContent,
   type ArtSpec,
   type AttackKind,
@@ -213,9 +215,15 @@ function parseRooms(value: unknown): RoomsContent {
   };
 }
 
-function parseArtSpec(value: unknown, path: string, cols: number, rows: number): ArtSpec {
+function parseArtSpec(value: unknown, path: string, defaultSheet: ArtSheet): ArtSpec {
   const obj = record(value, path);
-  const spec: ArtSpec = { tile: tileRef(obj.tile, `${path}.tile`, cols, rows) };
+  const sheet =
+    obj.sheet === undefined ? defaultSheet : oneOf(obj.sheet, `${path}.sheet`, ART_SHEETS);
+  const bounds = sheet === 'own' ? OWN_SHEET : KENNEY_SHEET;
+  const spec: ArtSpec = {
+    sheet,
+    tile: tileRef(obj.tile, `${path}.tile`, bounds.cols, bounds.rows),
+  };
   if (obj.tint !== undefined && obj.tint !== null && obj.tint !== '') {
     spec.tint = hexColor(obj.tint, `${path}.tint`);
     spec.tintAlpha = num(obj.tintAlpha, `${path}.tintAlpha`, 0, 1);
@@ -227,8 +235,7 @@ function parseArt(value: unknown): ArtContent {
   const obj = record(value, 'art');
   const art = {} as ArtContent;
   for (const key of ROLE_KEYS) {
-    const sheet = (OWN_ART_KEYS as readonly string[]).includes(key) ? OWN_SHEET : KENNEY_SHEET;
-    art[key] = parseArtSpec(obj[key], `art.${key}`, sheet.cols, sheet.rows);
+    art[key] = parseArtSpec(obj[key], `art.${key}`, defaultArtSheet(key));
   }
   return art;
 }

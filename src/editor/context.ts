@@ -1,5 +1,4 @@
-import type { ArtSheet } from '../game/art/tileArt';
-import type { ArtKey, GameContent } from '../game/content';
+import type { ArtKey, ArtSheet, GameContent } from '../game/content';
 
 export type Tab = 'art' | 'rooms' | 'balance' | 'texts' | 'json';
 export type RoomKey = 'tavern' | 'basement';

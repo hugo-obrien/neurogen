@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_CONTENT, KENNEY_ART_KEYS, ROLE_KEYS, type GameContent } from '../content';
+import { DEFAULT_CONTENT, KENNEY_SHEET, OWN_SHEET, ROLE_KEYS, type GameContent } from '../content';
 import { parseContent } from './content';
 
 function cloneContent(): GameContent {
@@ -43,20 +43,33 @@ describe('shipped game.json', () => {
     });
   });
 
-  it('maps 14 Kenney roles to the 12x11 sheet and fireball to the 4x4 own sheet', () => {
+  it('maps 14 roles to the Kenney sheet, fireball to the own sheet, and defaults missing sheets', () => {
     expect(ROLE_KEYS).toHaveLength(15);
-    expect(KENNEY_ART_KEYS).toHaveLength(14);
-    expect(ROLE_KEYS).toContain('fireball');
-    expect(KENNEY_ART_KEYS).not.toContain('fireball');
-    for (const key of KENNEY_ART_KEYS) {
-      const { tile } = DEFAULT_CONTENT.art[key];
-      expect(tile.col).toBeGreaterThanOrEqual(0);
-      expect(tile.col).toBeLessThan(12);
-      expect(tile.row).toBeGreaterThanOrEqual(0);
-      expect(tile.row).toBeLessThan(11);
+    let kenney = 0;
+    let own = 0;
+    for (const key of ROLE_KEYS) {
+      const spec = DEFAULT_CONTENT.art[key];
+      const bounds = spec.sheet === 'own' ? OWN_SHEET : KENNEY_SHEET;
+      expect(spec.tile.col).toBeGreaterThanOrEqual(0);
+      expect(spec.tile.col).toBeLessThan(bounds.cols);
+      expect(spec.tile.row).toBeGreaterThanOrEqual(0);
+      expect(spec.tile.row).toBeLessThan(bounds.rows);
+      if (spec.sheet === 'own') own++;
+      else kenney++;
     }
-    expect(DEFAULT_CONTENT.art.fireball).toEqual({ tile: { col: 0, row: 0 } });
+    expect(kenney).toBe(14);
+    expect(own).toBe(1);
+    expect(DEFAULT_CONTENT.art.knight.sheet).toBe('kenney');
+    expect(DEFAULT_CONTENT.art.fireball).toEqual({ sheet: 'own', tile: { col: 0, row: 0 } });
     expect(DEFAULT_CONTENT.art['tavern-wall'].tint).toBe('#c48b56');
+
+    // Old drafts/JSON written before the per-role sheet field still parse.
+    const legacy = cloneContent() as unknown as { art: Record<string, Record<string, unknown>> };
+    delete legacy.art.knight.sheet;
+    delete legacy.art.fireball.sheet;
+    const parsedLegacy = parseContent(legacy);
+    expect(parsedLegacy.art.knight.sheet).toBe('kenney');
+    expect(parsedLegacy.art.fireball.sheet).toBe('own');
   });
 
   it('ships all dialogue lines and four hero names', () => {
@@ -85,7 +98,13 @@ describe('parseContent validation', () => {
     expect(() => parseContent(noRats)).toThrow(/ratSpawns/);
   });
 
-  it('rejects tiles outside the sheet, bad colors and invalid balance numbers', () => {
+  it('rejects unknown sheets, tiles outside the sheet, bad colors and invalid balance numbers', () => {
+    const badSheet = cloneContent() as unknown as {
+      art: Record<string, Record<string, unknown>>;
+    };
+    badSheet.art.knight.sheet = 'atlas';
+    expect(() => parseContent(badSheet)).toThrow(/art\.knight\.sheet/);
+
     const badTile = cloneContent();
     badTile.art.knight.tile = { col: 12, row: 0 };
     expect(() => parseContent(badTile)).toThrow(/art\.knight\.tile\.col/);
@@ -93,6 +112,12 @@ describe('parseContent validation', () => {
     const badOwnTile = cloneContent();
     badOwnTile.art.fireball.tile = { col: 4, row: 0 };
     expect(() => parseContent(badOwnTile)).toThrow(/art\.fireball\.tile\.col/);
+
+    // Switching a role to the own sheet tightens its tile bounds to 4x4.
+    const knightOnOwn = cloneContent();
+    knightOnOwn.art.knight.sheet = 'own';
+    knightOnOwn.art.knight.tile = { col: 0, row: 8 };
+    expect(() => parseContent(knightOnOwn)).toThrow(/art\.knight\.tile\.row/);
 
     const badTint = cloneContent();
     badTint.art['tavern-wall'].tint = 'orange';
@@ -121,14 +146,16 @@ describe('parseContent validation', () => {
     expect(() => parseContent(badDialogue)).toThrow(/dialogues\.offer/);
   });
 
-  it('accepts a valid edited draft with a changed tile, stat and text', () => {
+  it('accepts a valid edited draft with a changed sheet, tile, stat and text', () => {
     const edited = cloneContent();
-    edited.art.knight.tile = { col: 3, row: 9 };
+    edited.art.knight.sheet = 'own';
+    edited.art.knight.tile = { col: 0, row: 0 };
     edited.balance.hero.attackDamage = 40;
     edited.texts.hp = 'HP';
     edited.rooms.tavern.grid[2] = '#..#...........#';
     const parsed = parseContent(edited);
-    expect(parsed.art.knight.tile).toEqual({ col: 3, row: 9 });
+    expect(parsed.art.knight.sheet).toBe('own');
+    expect(parsed.art.knight.tile).toEqual({ col: 0, row: 0 });
     expect(parsed.balance.hero.attackDamage).toBe(40);
     expect(parsed.texts.hp).toBe('HP');
     expect(parsed.rooms.tavern.grid[2]).toBe('#..#...........#');

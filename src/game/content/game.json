@@ -108,25 +108,26 @@
     }
   },
   "art": {
-    "floor": { "tile": { "col": 1, "row": 3 } },
-    "wall": { "tile": { "col": 4, "row": 3 } },
-    "tavern-floor": { "tile": { "col": 1, "row": 4 } },
+    "floor": { "sheet": "kenney", "tile": { "col": 1, "row": 3 } },
+    "wall": { "sheet": "kenney", "tile": { "col": 4, "row": 3 } },
+    "tavern-floor": { "sheet": "kenney", "tile": { "col": 1, "row": 4 } },
     "tavern-wall": {
+      "sheet": "kenney",
       "tile": { "col": 4, "row": 3 },
       "tint": "#c48b56",
       "tintAlpha": 0.45
     },
-    "knight": { "tile": { "col": 0, "row": 8 } },
-    "greatsword": { "tile": { "col": 2, "row": 8 } },
-    "rogue": { "tile": { "col": 3, "row": 9 } },
-    "wizard": { "tile": { "col": 0, "row": 7 } },
-    "keeper": { "tile": { "col": 2, "row": 7 } },
-    "rat": { "tile": { "col": 3, "row": 10 } },
-    "fireball": { "tile": { "col": 0, "row": 0 } },
-    "bar-counter": { "tile": { "col": 3, "row": 6 } },
-    "door-closed": { "tile": { "col": 10, "row": 3 } },
-    "door-open": { "tile": { "col": 10, "row": 2 } },
-    "stairs-up": { "tile": { "col": 6, "row": 1 } }
+    "knight": { "sheet": "kenney", "tile": { "col": 0, "row": 8 } },
+    "greatsword": { "sheet": "kenney", "tile": { "col": 2, "row": 8 } },
+    "rogue": { "sheet": "kenney", "tile": { "col": 3, "row": 9 } },
+    "wizard": { "sheet": "kenney", "tile": { "col": 0, "row": 7 } },
+    "keeper": { "sheet": "kenney", "tile": { "col": 2, "row": 7 } },
+    "rat": { "sheet": "kenney", "tile": { "col": 3, "row": 10 } },
+    "fireball": { "sheet": "own", "tile": { "col": 0, "row": 0 } },
+    "bar-counter": { "sheet": "kenney", "tile": { "col": 3, "row": 6 } },
+    "door-closed": { "sheet": "kenney", "tile": { "col": 10, "row": 3 } },
+    "door-open": { "sheet": "kenney", "tile": { "col": 10, "row": 2 } },
+    "stairs-up": { "sheet": "kenney", "tile": { "col": 6, "row": 1 } }
   },
   "texts": {
     "hp": "Здоровье",

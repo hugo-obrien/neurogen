@@ -92,6 +92,16 @@
   gap: 8px;
 }
 
+#editor-root .sheet-row {
+  position: sticky;
+  top: -10px;
+  z-index: 2;
+  margin: -10px 0 0;
+  padding: 10px 0 6px;
+  background: #10141f;
+  border-bottom: 1px solid #222b3d;
+}
+
 #editor-root .section-title {
   margin-top: 6px;
   font-size: 15px;
