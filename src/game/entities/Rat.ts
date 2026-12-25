@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { TEXTURES } from '../art/textures';
+import { getContent, type RatBalance } from '../content';
 import { RAT } from '../constants';
 import { directionTo } from '../systems/combat';
 import { HealthBar } from '../ui/HealthBar';
@@ -11,9 +12,10 @@ import { HealthBar } from '../ui/HealthBar';
 export class Rat extends Phaser.Physics.Arcade.Sprite {
   declare body: Phaser.Physics.Arcade.Body;
 
-  hp: number = RAT.maxHp;
+  hp: number;
   alive = true;
 
+  private readonly tuning: RatBalance;
   private stunnedUntil = 0;
   private readonly shadowSprite: Phaser.GameObjects.Image;
   private readonly hpBar: HealthBar;
@@ -22,6 +24,8 @@ export class Rat extends Phaser.Physics.Arcade.Sprite {
   constructor(scene: Phaser.Scene, x: number, y: number, onDeath: (rat: Rat) => void) {
     super(scene, x, y, TEXTURES.rat);
 
+    this.tuning = getContent().balance.rat;
+    this.hp = this.tuning.maxHp;
     this.onDeath = onDeath;
     this.setOrigin(0.5, RAT.originY);
     scene.add.existing(this);
@@ -35,7 +39,7 @@ export class Rat extends Phaser.Physics.Arcade.Sprite {
     this.hpBar = new HealthBar(scene, x, y - RAT.hpBarOffsetY, {
       width: RAT.hpBarWidth,
       height: RAT.hpBarHeight,
-    }).setValue(this.hp, RAT.maxHp);
+    }).setValue(this.hp, this.tuning.maxHp);
     this.syncVisuals();
   }
 
@@ -44,7 +48,7 @@ export class Rat extends Phaser.Physics.Arcade.Sprite {
     if (!this.alive || now < this.stunnedUntil) return;
 
     const direction = directionTo({ x: this.x, y: this.y }, { x: targetX, y: targetY });
-    this.setVelocity(direction.x * RAT.speed, direction.y * RAT.speed);
+    this.setVelocity(direction.x * this.tuning.speed, direction.y * this.tuning.speed);
     if (Math.abs(direction.x) > 0.1) this.setFlipX(direction.x < 0);
   }
 
@@ -56,11 +60,11 @@ export class Rat extends Phaser.Physics.Arcade.Sprite {
     if (!this.alive) return false;
 
     this.hp -= damage;
-    this.hpBar.setValue(this.hp, RAT.maxHp);
-    this.stunnedUntil = now + RAT.hitStunMs;
+    this.hpBar.setValue(this.hp, this.tuning.maxHp);
+    this.stunnedUntil = now + this.tuning.hitStunMs;
 
     const push = directionTo({ x: attackerX, y: attackerY }, { x: this.x, y: this.y });
-    this.setVelocity(push.x * RAT.knockback, push.y * RAT.knockback);
+    this.setVelocity(push.x * this.tuning.knockback, push.y * this.tuning.knockback);
 
     this.setTintFill(0xffffff);
     this.scene.time.delayedCall(70, () => {

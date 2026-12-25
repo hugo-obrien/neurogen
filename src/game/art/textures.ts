@@ -2,9 +2,9 @@ import type Phaser from 'phaser';
 import { PIXEL_SCALE } from '../constants';
 
 /**
- * Texture keys used by the game. The 15 sprites derived from Kenney Tiny Dungeon
- * (CC0) are loaded from `public/assets/art/<key>.png` by `PreloadScene`; the
- * shadow, slash effect and HUD icons are small own-art canvases created here.
+ * Texture keys used by the game. The 15 CC0 role textures are built at load time
+ * from the Kenney Tiny Dungeon tilesheet using the mapping in `content/game.json`;
+ * the shadow, slash effect and HUD icons are small own-art canvases created here.
  */
 export const TEXTURES = {
   floor: 'floor',
@@ -27,28 +27,6 @@ export const TEXTURES = {
   keyIcon: 'key-icon',
   mugIcon: 'mug-icon',
 } as const;
-
-/** Relative base URL, so the built game also works when hosted from a sub-path. */
-export const ART_BASE = 'assets/art/';
-
-/** CC0-derived textures; each file name equals its texture key. */
-export const CC0_TEXTURES = [
-  TEXTURES.floor,
-  TEXTURES.wall,
-  TEXTURES.tavernFloor,
-  TEXTURES.tavernWall,
-  TEXTURES.knight,
-  TEXTURES.greatsword,
-  TEXTURES.rogue,
-  TEXTURES.wizard,
-  TEXTURES.fireball,
-  TEXTURES.rat,
-  TEXTURES.keeper,
-  TEXTURES.barCounter,
-  TEXTURES.doorClosed,
-  TEXTURES.doorOpen,
-  TEXTURES.stairsUp,
-] as const;
 
 type Painter = (ctx: CanvasRenderingContext2D) => void;
 

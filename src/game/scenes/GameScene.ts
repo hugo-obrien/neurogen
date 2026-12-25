@@ -1,17 +1,18 @@
 import Phaser from 'phaser';
 import { TEXTURES } from '../art/textures';
 import {
-  BASEMENT,
+  getContent,
+  type BasementRoomDef,
+  type GameContent,
+  type RoomBase,
+  type TavernRoomDef,
+} from '../content';
+import {
   COLORS,
   DEPTHS,
-  FIREBALL,
-  INTERACT_RADIUS,
   KNIGHT,
   PIXEL_SCALE,
-  RAT,
-  RATS_TO_KILL,
   ROOM,
-  TAVERN,
   TILE,
   VIEW,
   type CharacterId,
@@ -32,7 +33,7 @@ import {
 import type { KeeperDialogueId, QuestState } from '../systems/quest';
 import { playSfx, SFX } from '../sfx';
 import { DialogueBox } from '../ui/DialogueBox';
-import { KEEPER_DIALOGUES, UI } from '../ui/strings';
+import { getUi, type UiStrings } from '../ui/strings';
 
 interface ControlKeys {
   up: Phaser.Input.Keyboard.Key;
@@ -71,9 +72,10 @@ const FADE_COLOR = { r: 11, g: 14, b: 20 } as const;
 
 /**
  * The whole game loop on one scene: screen 1 "tavern" (tavernkeeper, quest,
- * locked door) and screen 2 "basement" (exit stairs, three rats).
- * Location contents are rebuilt on every transition; the knight, HUD, quest
- * state and interaction widgets persist.
+ * locked door) and screen 2 "basement" (exit stairs, rats). Room layouts,
+ * balance and texts come from `content/game.json`; location contents are
+ * rebuilt on every transition, while the hero, HUD, quest state and
+ * interaction widgets persist.
  */
 export class GameScene extends Phaser.Scene {
   private knight!: Knight;
@@ -82,11 +84,13 @@ export class GameScene extends Phaser.Scene {
   private character: CharacterId = 'knight';
   private quest: QuestState = createQuestState();
   private location: LocationId = 'tavern';
-  private ratsLeft = RATS_TO_KILL;
+  private ratsLeft = 0;
   private doorOpened = false;
   private isOver = false;
   private transitioning = false;
 
+  private content!: GameContent;
+  private wallGroup!: Phaser.Physics.Arcade.StaticGroup;
   private rats: Rat[] = [];
   private ratColliders: Phaser.Physics.Arcade.Collider[] = [];
   private fireballs: FireballShot[] = [];
@@ -120,6 +124,10 @@ export class GameScene extends Phaser.Scene {
     super('Game');
   }
 
+  private get ui(): UiStrings {
+    return getUi();
+  }
+
   init(data?: { character?: unknown }): void {
     this.character = isCharacterId(data?.character) ? data.character : 'knight';
   }
@@ -129,9 +137,12 @@ export class GameScene extends Phaser.Scene {
     this.physics.resume();
     this.input.setDefaultCursor('crosshair');
 
+    const content = (this.content = getContent());
+    const tavern = content.rooms.tavern;
+
     this.quest = createQuestState();
     this.location = 'tavern';
-    this.ratsLeft = RATS_TO_KILL;
+    this.ratsLeft = content.rooms.basement.ratSpawns.length;
     this.doorOpened = false;
     this.isOver = false;
     this.transitioning = false;
@@ -151,17 +162,21 @@ export class GameScene extends Phaser.Scene {
 
     this.setupInput();
 
-    this.knight = new Knight(this, TAVERN.spawn.x, TAVERN.spawn.y, this.character);
+    this.knight = new Knight(this, tavern.spawn.x, tavern.spawn.y, this.character);
 
     // The counter collider exists for the whole run and is enabled only in the tavern.
     this.counterZone = this.add.zone(
-      TAVERN.counter.x,
-      TAVERN.counter.y,
-      TAVERN.counter.width,
-      TAVERN.counter.height,
+      tavern.counter.x,
+      tavern.counter.y,
+      tavern.counter.width,
+      tavern.counter.height,
     );
     this.physics.add.existing(this.counterZone, true);
     this.physics.add.collider(this.knight, this.counterZone);
+
+    // Wall bodies are rebuilt with each location, the group and the hero collider persist.
+    this.wallGroup = this.physics.add.staticGroup();
+    this.physics.add.collider(this.knight, this.wallGroup);
 
     this.createHud();
     this.createPrompt();
@@ -170,7 +185,7 @@ export class GameScene extends Phaser.Scene {
     this.input.on(Phaser.Input.Events.POINTER_MOVE, this.handlePointerMove, this);
     this.input.on(Phaser.Input.Events.POINTER_DOWN, this.handlePointerDown, this);
 
-    this.buildLocation('tavern', TAVERN.spawn);
+    this.buildLocation('tavern', tavern.spawn);
     this.cameras.main.fadeIn(180, FADE_COLOR.r, FADE_COLOR.g, FADE_COLOR.b);
   }
 
@@ -288,7 +303,8 @@ export class GameScene extends Phaser.Scene {
     this.hidePrompt();
 
     const isTavern = location === 'tavern';
-    this.buildRoom(isTavern);
+    const room = isTavern ? this.content.rooms.tavern : this.content.rooms.basement;
+    this.buildRoom(room);
 
     const counterBody = this.counterZone.body as Phaser.Physics.Arcade.StaticBody | null;
     if (counterBody) counterBody.enable = isTavern;
@@ -316,6 +332,8 @@ export class GameScene extends Phaser.Scene {
     for (const collider of this.ratColliders) collider.destroy();
     this.ratColliders = [];
 
+    this.wallGroup.clear(true, true);
+
     this.tweens.killTweensOf(this.locationObjects);
     for (const object of this.locationObjects) {
       if (object.active) object.destroy();
@@ -331,61 +349,61 @@ export class GameScene extends Phaser.Scene {
     return object;
   }
 
-  private buildRoom(isTavern: boolean): void {
+  private buildRoom(room: RoomBase): void {
     const { cols, rows, originX, originY } = ROOM;
-    const floorKey = isTavern ? TEXTURES.tavernFloor : TEXTURES.floor;
-    const wallKey = isTavern ? TEXTURES.tavernWall : TEXTURES.wall;
+    const floorKey = room.floorRole;
+    const wallKey = room.wallRole;
+    const altTint = room.floorTintAlt
+      ? Phaser.Display.Color.HexStringToColor(room.floorTintAlt).color
+      : null;
 
     for (let row = 0; row < rows; row++) {
       for (let col = 0; col < cols; col++) {
-        const isBorder = row === 0 || col === 0 || row === rows - 1 || col === cols - 1;
         const cellX = originX + col * TILE;
         const cellY = originY + row * TILE;
 
-        if (isBorder) {
+        if (room.grid[row][col] === '#') {
           this.track(
             this.add
               .image(cellX + TILE / 2, cellY + TILE, wallKey)
               .setOrigin(0.5, 1)
               .setDepth(cellY + TILE),
           );
+          const zone = this.add.zone(cellX + TILE / 2, cellY + TILE / 2, TILE, TILE);
+          this.wallGroup.add(zone);
         } else {
           const floor = this.track(
             this.add.image(cellX, cellY, floorKey).setOrigin(0, 0).setDepth(0),
           );
-          if ((row + col) % 2 === 1) floor.setTint(isTavern ? 0xe6d2b8 : 0xdde5f2);
+          if (altTint !== null && (row + col) % 2 === 1) floor.setTint(altTint);
         }
       }
     }
 
-    this.physics.world.setBounds(
-      originX + TILE,
-      originY + TILE,
-      (cols - 2) * TILE,
-      (rows - 2) * TILE,
-    );
+    this.physics.world.setBounds(originX, originY, cols * TILE, rows * TILE);
   }
 
   private buildTavern(): void {
-    const counterBottom = TAVERN.counter.y + TAVERN.counter.height / 2;
+    const tavern: TavernRoomDef = this.content.rooms.tavern;
+    const counterBottom = tavern.counter.y + tavern.counter.height / 2;
     this.track(
       this.add
-        .image(TAVERN.counter.x, counterBottom, TEXTURES.barCounter)
+        .image(tavern.counter.x, counterBottom, TEXTURES.barCounter)
         .setOrigin(0.5, 1)
         .setDepth(counterBottom),
     );
 
     this.track(
       this.add
-        .image(TAVERN.keeper.x, TAVERN.keeper.y, TEXTURES.keeper)
+        .image(tavern.keeper.x, tavern.keeper.y, TEXTURES.keeper)
         .setOrigin(0.5, KNIGHT.originY)
-        .setDepth(TAVERN.keeper.y),
+        .setDepth(tavern.keeper.y),
     );
 
     const marker = this.track(
       this.add
-        .text(TAVERN.keeper.x, TAVERN.keeper.y - TAVERN.keeperMarkerOffsetY, '', {
-          fontFamily: UI.fontFamily,
+        .text(tavern.keeper.x, tavern.keeper.y - tavern.keeperMarkerOffsetY, '', {
+          fontFamily: this.ui.fontFamily,
           fontSize: '46px',
           fontStyle: 'bold',
           color: '#ffd84a',
@@ -410,34 +428,36 @@ export class GameScene extends Phaser.Scene {
     this.doorSprite = this.track(
       this.add
         .image(
-          TAVERN.door.x,
-          TAVERN.door.y,
+          tavern.door.x,
+          tavern.door.y,
           this.doorOpened ? TEXTURES.doorOpen : TEXTURES.doorClosed,
         )
         .setOrigin(0.5, 1)
-        .setDepth(TAVERN.door.y + 4),
+        .setDepth(tavern.door.y + 4),
     );
 
     this.refreshKeeperMarker();
   }
 
   private buildBasement(): void {
+    const basement: BasementRoomDef = this.content.rooms.basement;
     // Stairs sit on the bottom wall, so their depth must exceed the wall cell depth.
     this.track(
       this.add
-        .image(BASEMENT.exit.x, BASEMENT.exit.y, TEXTURES.stairsUp)
+        .image(basement.exit.x, basement.exit.y, TEXTURES.stairsUp)
         .setOrigin(0.5, 1)
-        .setDepth(BASEMENT.exit.y + 4),
+        .setDepth(basement.exit.y + 4),
     );
 
     for (let i = 0; i < this.ratsLeft; i++) {
-      const spawn = BASEMENT.ratSpawns[i % BASEMENT.ratSpawns.length];
+      const spawn = basement.ratSpawns[i % basement.ratSpawns.length];
       const rat = new Rat(this, spawn.x, spawn.y, (dead) => this.handleRatDied(dead));
       // Contact damage runs from the collider callback: a separate overlap never fires
       // once the collider has pushed the touching bodies apart.
       this.ratColliders.push(
         this.physics.add.collider(rat, this.knight, () => this.handleContact(rat)),
       );
+      this.ratColliders.push(this.physics.add.collider(rat, this.wallGroup));
       this.rats.push(rat);
     }
 
@@ -459,7 +479,9 @@ export class GameScene extends Phaser.Scene {
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
       if (!this.scene.isActive()) return;
       const spawn =
-        destination === 'basement' ? BASEMENT.spawnFromTavern : TAVERN.spawnFromBasement;
+        destination === 'basement'
+          ? this.content.rooms.basement.spawnFromOther
+          : this.content.rooms.tavern.spawnFromOther;
       this.buildLocation(destination, spawn);
       this.cameras.main.fadeIn(180, FADE_COLOR.r, FADE_COLOR.g, FADE_COLOR.b);
       this.transitioning = false;
@@ -473,28 +495,28 @@ export class GameScene extends Phaser.Scene {
   private findInteractable(): Interactable | null {
     const px = this.knight.x;
     const py = this.knight.y;
+    const radius = this.content.balance.interactRadius;
 
     if (this.location === 'tavern') {
-      if (
-        Math.hypot(TAVERN.keeperTalkPoint.x - px, TAVERN.keeperTalkPoint.y - py) <= INTERACT_RADIUS
-      ) {
+      const tavern = this.content.rooms.tavern;
+      if (Math.hypot(tavern.keeperTalkPoint.x - px, tavern.keeperTalkPoint.y - py) <= radius) {
         return 'keeper';
       }
-      if (Math.hypot(TAVERN.doorPoint.x - px, TAVERN.doorPoint.y - py) <= INTERACT_RADIUS) {
+      if (Math.hypot(tavern.doorPoint.x - px, tavern.doorPoint.y - py) <= radius) {
         return 'door';
       }
       return null;
     }
 
-    return Math.hypot(BASEMENT.exitPoint.x - px, BASEMENT.exitPoint.y - py) <= INTERACT_RADIUS
-      ? 'exit'
-      : null;
+    const exitPoint = this.content.rooms.basement.exitPoint;
+    return Math.hypot(exitPoint.x - px, exitPoint.y - py) <= radius ? 'exit' : null;
   }
 
   private promptFor(id: Interactable): string {
-    if (id === 'keeper') return UI.prompts.talk;
-    if (id === 'door') return UI.prompts.openDoor;
-    return UI.prompts.exitBasement;
+    const prompts = this.ui.prompts;
+    if (id === 'keeper') return prompts.talk;
+    if (id === 'door') return prompts.openDoor;
+    return prompts.exitBasement;
   }
 
   private interact(id: Interactable): void {
@@ -504,8 +526,9 @@ export class GameScene extends Phaser.Scene {
     }
 
     if (id === 'door') {
+      const tavern = this.content.rooms.tavern;
       if (!canOpenBasementDoor(this.quest)) {
-        this.showToast(UI.doorLocked, TAVERN.door.x, TAVERN.door.y - 26);
+        this.showToast(this.ui.doorLocked, tavern.door.x, tavern.door.y - 26);
         return;
       }
       this.doorOpened = true;
@@ -518,7 +541,8 @@ export class GameScene extends Phaser.Scene {
   }
 
   private startDialogue(id: KeeperDialogueId): void {
-    this.dialogue.open(UI.speakerKeeper, KEEPER_DIALOGUES[id]);
+    const ui = this.ui;
+    this.dialogue.open(ui.speakerKeeper, ui.dialogues[id]);
     this.dialogueEffect = id === 'offer' ? 'acceptQuest' : id === 'reward' ? 'serveAle' : 'none';
     this.nearby = null;
     this.hidePrompt();
@@ -530,13 +554,15 @@ export class GameScene extends Phaser.Scene {
 
     const effect = this.dialogueEffect;
     this.dialogueEffect = 'none';
+    const tavern = this.content.rooms.tavern;
+    const toastY = tavern.keeper.y - tavern.keeperMarkerOffsetY;
 
     if (effect === 'acceptQuest') {
       this.quest = acceptQuest(this.quest);
-      this.showToast(UI.keyReceived, TAVERN.keeper.x, TAVERN.keeper.y - TAVERN.keeperMarkerOffsetY);
+      this.showToast(this.ui.keyReceived, tavern.keeper.x, toastY);
     } else if (effect === 'serveAle') {
       this.quest = serveAle(this.quest);
-      this.showToast(UI.aleReceived, TAVERN.keeper.x, TAVERN.keeper.y - TAVERN.keeperMarkerOffsetY);
+      this.showToast(this.ui.aleReceived, tavern.keeper.x, toastY);
     }
 
     this.refreshKeeperMarker();
@@ -569,10 +595,11 @@ export class GameScene extends Phaser.Scene {
   }
 
   private showQuestComplete(): void {
+    const ui = this.ui;
     const banner = this.track(
       this.add
-        .text(VIEW.width / 2, 204, UI.questComplete, {
-          fontFamily: UI.fontFamily,
+        .text(VIEW.width / 2, 204, ui.questComplete, {
+          fontFamily: ui.fontFamily,
           fontSize: '56px',
           fontStyle: 'bold',
           color: '#ffd166',
@@ -597,7 +624,7 @@ export class GameScene extends Phaser.Scene {
   private showToast(message: string, x: number, y: number): void {
     const toast = this.add
       .text(x, y, message, {
-        fontFamily: UI.fontFamily,
+        fontFamily: this.ui.fontFamily,
         fontSize: '20px',
         fontStyle: 'bold',
         color: '#ffd166',
@@ -637,7 +664,8 @@ export class GameScene extends Phaser.Scene {
 
     this.spawnSlashEffect();
 
-    const halfAngle = Phaser.Math.DegToRad(KNIGHT.attackHalfAngleDeg);
+    const hero = this.content.balance.hero;
+    const halfAngle = Phaser.Math.DegToRad(hero.attackHalfAngleDeg);
     let hits = 0;
 
     for (const rat of this.rats) {
@@ -647,7 +675,7 @@ export class GameScene extends Phaser.Scene {
         { x: this.knight.x, y: this.knight.y },
         { x: this.facing.x, y: this.facing.y },
         { x: rat.x, y: rat.y },
-        KNIGHT.attackRange,
+        hero.attackRange,
         halfAngle,
       );
 
@@ -663,18 +691,19 @@ export class GameScene extends Phaser.Scene {
   }
 
   private spawnFireball(damage: number): void {
-    const x = this.knight.x + this.facing.x * FIREBALL.spawnOffset;
-    const y = this.knight.y - FIREBALL.chestOffset + this.facing.y * FIREBALL.spawnOffset;
+    const fireball = this.content.balance.fireball;
+    const x = this.knight.x + this.facing.x * fireball.spawnOffset;
+    const y = this.knight.y - fireball.chestOffset + this.facing.y * fireball.spawnOffset;
     const sprite = this.add.image(x, y, TEXTURES.fireball).setDepth(y);
 
     this.fireballs.push({
       sprite,
       x,
       y,
-      vx: this.facing.x * FIREBALL.speed,
-      vy: this.facing.y * FIREBALL.speed,
+      vx: this.facing.x * fireball.speed,
+      vy: this.facing.y * fireball.speed,
       damage,
-      expiresAt: this.time.now + FIREBALL.lifetimeMs,
+      expiresAt: this.time.now + fireball.lifetimeMs,
     });
   }
 
@@ -686,12 +715,13 @@ export class GameScene extends Phaser.Scene {
     const bounds = this.physics.world.bounds;
     const targets = this.rats.filter((rat) => rat.alive);
     const remaining: FireballShot[] = [];
+    const hitRadius = this.content.balance.fireball.hitRadius;
 
     for (const shot of this.fireballs) {
       shot.x += shot.vx * dt;
       shot.y += shot.vy * dt;
 
-      const target = nearestWithin(shot, targets, FIREBALL.hitRadius);
+      const target = nearestWithin(shot, targets, hitRadius);
       if (target) {
         target.takeHit(shot.damage, shot.x, shot.y, now);
         playSfx(this, SFX.hit);
@@ -752,8 +782,8 @@ export class GameScene extends Phaser.Scene {
     const now = this.time.now;
     if (now < this.knight.invulnerableUntil) return;
 
-    this.knight.takeDamage(RAT.contactDamage);
-    this.knight.invulnerableUntil = now + KNIGHT.invulnerableMs;
+    this.knight.takeDamage(this.content.balance.rat.contactDamage);
+    this.knight.invulnerableUntil = now + this.content.balance.hero.invulnerableMs;
     playSfx(this, SFX.playerHurt);
 
     this.knight.setTint(0xff6b6b);
@@ -772,8 +802,9 @@ export class GameScene extends Phaser.Scene {
   // ---------------------------------------------------------------------------
 
   private createHud(): void {
+    const ui = this.ui;
     const baseStyle: Phaser.Types.GameObjects.Text.TextStyle = {
-      fontFamily: UI.fontFamily,
+      fontFamily: ui.fontFamily,
       fontSize: '20px',
       fontStyle: 'bold',
       color: '#f2f5fa',
@@ -786,7 +817,7 @@ export class GameScene extends Phaser.Scene {
       .setDepth(DEPTHS.hud);
     this.objectiveText = this.add
       .text(VIEW.width - 28, 50, '', {
-        fontFamily: UI.fontFamily,
+        fontFamily: ui.fontFamily,
         fontSize: '18px',
         color: '#ffd166',
       })
@@ -794,7 +825,7 @@ export class GameScene extends Phaser.Scene {
       .setDepth(DEPTHS.hud);
 
     const itemStyle: Phaser.Types.GameObjects.Text.TextStyle = {
-      fontFamily: UI.fontFamily,
+      fontFamily: ui.fontFamily,
       fontSize: '18px',
       color: '#f2f5fa',
     };
@@ -803,18 +834,18 @@ export class GameScene extends Phaser.Scene {
       .setDisplaySize(30, 20)
       .setDepth(DEPTHS.hud);
     this.keyText = this.add
-      .text(66, 82, UI.items.key, itemStyle)
+      .text(66, 82, ui.items.key, itemStyle)
       .setOrigin(0, 0.5)
       .setDepth(DEPTHS.hud);
     this.mugIcon = this.add.image(42, 116, TEXTURES.mugIcon).setDepth(DEPTHS.hud);
     this.aleText = this.add
-      .text(66, 116, UI.items.ale, itemStyle)
+      .text(66, 116, ui.items.ale, itemStyle)
       .setOrigin(0, 0.5)
       .setDepth(DEPTHS.hud);
 
     this.add
-      .text(VIEW.width / 2, VIEW.height - 20, UI.hint, {
-        fontFamily: UI.fontFamily,
+      .text(VIEW.width / 2, VIEW.height - 20, ui.hint, {
+        fontFamily: ui.fontFamily,
         fontSize: '16px',
         color: '#f2f5fa',
       })
@@ -826,9 +857,10 @@ export class GameScene extends Phaser.Scene {
   }
 
   private refreshHud(): void {
-    this.hpText.setText(`${UI.hp}: ${this.knight.hp}/${this.knight.maxHp}`);
+    const ui = this.ui;
+    this.hpText.setText(`${ui.hp}: ${this.knight.hp}/${this.knight.maxHp}`);
     this.hpText.setColor(this.knight.hp <= this.knight.maxHp * 0.3 ? '#ff6b6b' : '#f2f5fa');
-    this.locationText.setText(UI.locations[this.location]);
+    this.locationText.setText(ui.locations[this.location]);
     this.objectiveText.setText(this.objectiveTextValue());
 
     this.keyIcon.setVisible(this.quest.hasKey);
@@ -838,27 +870,29 @@ export class GameScene extends Phaser.Scene {
   }
 
   private objectiveTextValue(): string {
-    if (this.location === 'basement') return `${UI.objectives.ratsLeft}: ${this.ratsLeft}`;
+    const objectives = this.ui.objectives;
+    if (this.location === 'basement') return `${objectives.ratsLeft}: ${this.ratsLeft}`;
 
     switch (this.quest.stage) {
       case 'notStarted':
-        return UI.objectives.talkToKeeper;
+        return objectives.talkToKeeper;
       case 'accepted':
-        return UI.objectives.goToBasement;
+        return objectives.goToBasement;
       case 'ratsKilled':
-        return UI.objectives.returnToKeeper;
+        return objectives.returnToKeeper;
       case 'done':
-        return UI.objectives.done;
+        return objectives.done;
     }
   }
 
   private createPrompt(): void {
+    const fontFamily = this.ui.fontFamily;
     this.promptKeyBg = this.add
       .rectangle(0, 0, 34, 34, 0xf0c04a, 1)
       .setStrokeStyle(2, 0x2a1d00, 0.9);
     this.promptKeyText = this.add
       .text(0, 0, 'E', {
-        fontFamily: UI.fontFamily,
+        fontFamily,
         fontSize: '22px',
         fontStyle: 'bold',
         color: '#141821',
@@ -866,7 +900,7 @@ export class GameScene extends Phaser.Scene {
       .setOrigin(0.5);
     this.promptLabel = this.add
       .text(0, 0, '', {
-        fontFamily: UI.fontFamily,
+        fontFamily,
         fontSize: '22px',
         fontStyle: 'bold',
         color: '#f2f5fa',
@@ -905,6 +939,7 @@ export class GameScene extends Phaser.Scene {
     if (this.isOver) return;
     this.isOver = true;
 
+    const ui = this.ui;
     this.clearFireballs();
     this.physics.pause();
     this.knight.setVelocity(0, 0);
@@ -919,8 +954,8 @@ export class GameScene extends Phaser.Scene {
       .setDepth(DEPTHS.overlay);
 
     this.add
-      .text(VIEW.width / 2, VIEW.height / 2 - 50, UI.defeat, {
-        fontFamily: UI.fontFamily,
+      .text(VIEW.width / 2, VIEW.height / 2 - 50, ui.defeat, {
+        fontFamily: ui.fontFamily,
         fontSize: '72px',
         fontStyle: 'bold',
         color: '#ff6b6b',
@@ -931,8 +966,8 @@ export class GameScene extends Phaser.Scene {
       .setDepth(DEPTHS.overlay + 1);
 
     this.add
-      .text(VIEW.width / 2, VIEW.height / 2 + 40, UI.restart, {
-        fontFamily: UI.fontFamily,
+      .text(VIEW.width / 2, VIEW.height / 2 + 40, ui.restart, {
+        fontFamily: ui.fontFamily,
         fontSize: '24px',
         color: '#f2f5fa',
       })
@@ -940,8 +975,8 @@ export class GameScene extends Phaser.Scene {
       .setDepth(DEPTHS.overlay + 1);
 
     this.add
-      .text(VIEW.width / 2, VIEW.height / 2 + 84, UI.changeHero, {
-        fontFamily: UI.fontFamily,
+      .text(VIEW.width / 2, VIEW.height / 2 + 84, ui.changeHero, {
+        fontFamily: ui.fontFamily,
         fontSize: '20px',
         color: '#b8c2d4',
       })

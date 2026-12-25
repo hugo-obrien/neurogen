@@ -40,7 +40,7 @@ npm.cmd run check          # typecheck + lint + test + build — обязате�
 
 | Команда | Что делает |
 | --- | --- |
-| `npm.cmd run dev` | Dev-сервер Vite с HMR на `http://localhost:5173`. |
+| `npm.cmd run dev` | Dev-сервер Vite с HMR на `http://localhost:5173`; редактор контента — `http://localhost:5173/?editor`. |
 | `npm.cmd run build` | `tsc --noEmit` + production-сборка в `dist/`. |
 | `npm.cmd run preview` | Локальный просмотр production-сборки. |
 | `npm.cmd run typecheck` | Проверка типов TypeScript. |
@@ -52,25 +52,27 @@ npm.cmd run check          # typecheck + lint + test + build — обязате�
 ## Карта репозитория
 
 ```
-src/main.ts                 вход: стили + createGame('game')
-src/game/constants.ts       все настройки, раскладка комнаты, TAVERN/BASEMENT, KNIGHT/RAT, CHARACTERS, FIREBALL, SELECT_SCREEN
+src/main.ts                 вход: стили + игра или (dev, ?editor) редактор контента
+src/editor/                 dev-only редактор контента: main.ts, panels.ts, preview.ts, dom.ts, context.ts, editor.css
+src/game/content/           game.json (баланс, комнаты, арт, тексты) + types.ts + index.ts (getContent/setContent)
+src/game/constants.ts       раскладка/геометрия: VIEW, TILE, ROOM, DEPTHS, CHARACTER_IDS, KNIGHT/RAT (тела, origin, хпбары), SELECT_SCREEN
 src/game/createGame.ts      конфиг Phaser (сцены: PreloadScene → SelectScene → GameScene)
-src/game/art/textures.ts   TEXTURES, CC0_TEXTURES, ART_BASE + собственные эффекты (тень, дуга, иконки)
+src/game/art/tileArt.ts     ART_RULES, buildRoleCanvas, createArtTextures, SHEET_URL (текстуры 15 ролей из тайлшита Kenney)
+src/game/art/textures.ts    TEXTURES + собственные эффекты (тень, дуга, иконки)
 src/game/sfx.ts             SFX, SFX_VOLUME, playSfx (4 звука; OGG грузит PreloadScene)
 src/game/scenes/SelectScene.ts выбор героя: 4 карточки, клик или клавиши 1–4
-src/game/scenes/PreloadScene.ts загрузка 15 CC0 PNG + 4 OGG, создание эффектов → Select
-src/game/scenes/GameScene.ts  сцена игры: экраны «таверна» и «подвал», квест, бой (сектор и огненный шар), HUD
+src/game/scenes/PreloadScene.ts загрузка тайлшита + 4 OGG, сборка 15 текстур из content.art и эффектов → Select
+src/game/scenes/GameScene.ts  сцена игры: таверна и подвал по content.rooms, квест, бой, HUD
 src/game/entities/          Knight (герой по id), Rat (спрайты с физикой и хпбарами)
-src/game/systems/           чистая логика без Phaser (combat.ts, characters.ts, health.ts, quest.ts + тесты)
-src/game/art/               textures.ts (ключи и собственные эффекты); CC0-спрайты — в public/assets/art
-src/game/ui/                DialogueBox.ts, HealthBar.ts, strings.ts (все тексты)
-public/assets/art/          15 производных CC0 PNG из Kenney Tiny Dungeon (ключи = имена файлов)
+src/game/systems/           чистая логика без Phaser (combat.ts, characters.ts, health.ts, quest.ts, content.ts + тесты)
+src/game/ui/                DialogueBox.ts, HealthBar.ts, strings.ts (getUi() из content.texts + EDITOR)
 public/assets/sfx/          4 OGG из jsfxr (ключи = имена файлов)
-public/assets/vendor/       kenney-tiny-dungeon — исходный CC0-пак
-tools/art/derive.mjs        нарезка public/assets/art (ImageMagick)
+public/assets/vendor/       kenney-tiny-dungeon — исходный CC0-пак (tilemap_packed.png используется в рантайме)
 tools/sfx/                  пресеты *.sfxr.json и generate.mjs (jsfxr + FFmpeg → public/assets/sfx)
 docs/                       вся проектная и агентская документация
 ```
+
+Настройки игры (баланс, комнаты, спрайты, тексты) меняются в `src/game/content/game.json` или в dev-редакторе `http://localhost:5173/?editor`; `docs/architecture.md` §3.10.
 
 ## Определение готовности (Definition of Done)
 

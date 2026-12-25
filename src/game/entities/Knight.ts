@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { TEXTURES } from '../art/textures';
+import { getContent } from '../content';
 import { KNIGHT, type CharacterId } from '../constants';
 import { normalize } from '../systems/combat';
 import { characterStats, type CharacterStats } from '../systems/characters';
@@ -17,14 +18,17 @@ export class Knight extends Phaser.Physics.Arcade.Sprite {
   hp: number;
   invulnerableUntil = 0;
 
+  private readonly moveSpeed: number;
   private readonly shadowSprite: Phaser.GameObjects.Image;
   private readonly hpBar: HealthBar;
 
   constructor(scene: Phaser.Scene, x: number, y: number, character: CharacterId) {
     super(scene, x, y, TEXTURES[character]);
 
+    const content = getContent();
     this.character = character;
-    this.stats = characterStats(character);
+    this.stats = characterStats(character, content);
+    this.moveSpeed = content.balance.hero.speed;
     this.hp = this.stats.maxHp;
 
     this.setOrigin(0.5, KNIGHT.originY);
@@ -52,7 +56,7 @@ export class Knight extends Phaser.Physics.Arcade.Sprite {
   /** Sets velocity from raw input axes; diagonal movement is normalised. */
   move(inputX: number, inputY: number): void {
     const direction = normalize(inputX, inputY);
-    this.setVelocity(direction.x * KNIGHT.speed, direction.y * KNIGHT.speed);
+    this.setVelocity(direction.x * this.moveSpeed, direction.y * this.moveSpeed);
   }
 
   /** Applies damage (clamped at zero) and refreshes the health bar. */

@@ -7,6 +7,13 @@
 
 ### Added
 
+- M2.5 — редактор контента и data-driven конфиг:
+  - `src/game/content/game.json` (`version: 1`) + `types.ts` + `index.ts` (`DEFAULT_CONTENT`, `getContent()`, `setContent()`): `balance` (interactRadius, герой, 4 героя, крыса, огненный шар), `rooms` (таверна/подвал: сетка 11×16 `#`/`.`, floorRole/wallRole, floorTintAlt, spawn, spawnFromOther, counter, keeper, keeperTalkPoint, keeperMarkerOffsetY, door, doorPoint, exit, exitPoint, ratSpawns), `art` (15 ролей → тайл Kenney + tint/tintAlpha), `texts` (все строки, имена/описания героев, диалоги);
+  - строгий парсер `systems/content.ts::parseContent` (ошибки с путём) + 9 тестов в `content.test.ts` (всего 54 теста в пяти файлах);
+  - `src/game/art/tileArt.ts`: `ART_RULES`, `buildRoleCanvas`, `createArtTextures`, `loadTileSheet`; 15 текстур-ролей собираются в `PreloadScene` из `public/assets/vendor/kenney-tiny-dungeon/tilemap_packed.png` по `content.art` (правила `tile`, `character`, `wall`, `counter`, `fireball`, тонирование `source-atop`); попиксельно совпадают с прежними M2 PNG (0 отличий);
+  - dev-редактор `src/editor/` по `?editor` (только `import.meta.env.DEV`, в production чанк не загружается): вкладки «Спрайты» (15 ролей × 132 тайла Kenney, тонирование), «Комнаты» (таверна/подвал, кисти пол/стена, точки с шагом 12 px, список крыс), «Баланс», «Тексты» (6 групп), «JSON»; canvas-предпросмотр 1280×720; черновик в `localStorage` (`knight-quest-editor-draft`); кнопки «Играть» (применяет черновик и запускает игру без перезагрузки), «Скачать game.json», «Загрузить JSON», «Сбросить»; `window.__EDITOR__` в dev;
+  - `GameScene`/`SelectScene` data-driven: комнаты по сетке со статическими коллайдерами стен (`wallGroup`, `world.bounds` — вся комната 768×528), число крыс = `basement.ratSpawns.length` (вместо `RATS_TO_KILL`), баланс/точки/тексты из контента, `characterStats(id, content)`, `getUi()` в `ui/strings.ts`;
+  - плейтест M2.5: 22 автопроверки в headless Chrome (все вкладки, тайл/тонирование, кисти, точки, крысы, баланс, тексты, JSON, скачивание/загрузка, «Играть», коллизия внутренней стены, изменённые спрайт/HP/урон/текст в игре, черновик/reset), скриншоты просмотрены, ноль ошибок консоли/сети; ADR `0007-content-editor.md`, допущения A27–A32, обновлены `assets.md`, `architecture.md`, `testing.md`, `game-design.md`, `tooling.md`, `roadmap.md` (M2.5 готов), `README.md`, `AGENTS.md`, `THIRD-PARTY-NOTICES.txt`.
 - M2 — графика CC0 и звук:
   - `PreloadScene` (ключ `Preload`, первая сцена): грузит 15 PNG из `public/assets/art/<key>.png` и 4 OGG из `public/assets/sfx/<key>.ogg` относительными путями (`assets/...`), создаёт собственные текстуры эффектов и передаёт управление `SelectScene`; список сцен — `[PreloadScene, SelectScene, GameScene]`.
   - 15 производных CC0-спрайтов Kenney Tiny Dungeon (`floor`, `wall`, `tavern-floor`, `tavern-wall`, `knight`, `greatsword`, `rogue`, `wizard`, `fireball`, `rat`, `keeper`, `bar-counter`, `door-closed`, `door-open`, `stairs-up`): нарезка ×3 nearest, композит стен 16×24, тёплый `tavern-wall` (colorize `#c48b56` 45%), стойка из 5 тайлов, прозрачный фон `fireball` (10×11); воспроизводится `node tools/art/derive.mjs`.
@@ -38,6 +45,10 @@
 
 ### Changed
 
+- M2.5: настройки игры вынесены из `constants.ts` в `src/game/content/game.json` и читаются через `getContent()`; в `constants.ts` остались раскладка/геометрия (`VIEW`, `TILE`, `ROOM`, `DEPTHS`, `CHARACTER_IDS`/`CharacterId`, тела/origin/хпбары `KNIGHT`/`RAT`, `SELECT_SCREEN`). `CHARACTERS`, `FIREBALL`, `TAVERN`, `BASEMENT`, `RATS_TO_KILL`, `INTERACT_RADIUS` и игровые поля `KNIGHT`/`RAT` удалены из констант.
+- M2.5: тексты игры читаются из `content.texts` через `getUi()` (форму `UI` заменил `getUi()`, `KEEPER_DIALOGUES` — `ui.dialogues`); `fontFamily` и форматтеры остались в `ui/strings.ts`.
+- M2.5: стены комнат теперь статические коллайдеры (герой и крысы не проходят сквозь клетки `#`), `physics.world.bounds` расширены на всю комнату; для дефолтных комнат движение героя упирается в те же границы, что и раньше.
+- M2.5: `public/assets/art/` и `tools/art/derive.mjs` удалены — текстуры собираются из тайлшита в рантайме (см. Removed). `docs/assets.md`, `docs/architecture.md` и `docs/testing.md` описывают новый пайплайн; в `tsconfig.json` включён `resolveJsonModule`.
 - M2: герои, тавернщик, крысы, огненный шар, полы, стены, стойка, дверь и лестница теперь CC0-графика Kenney Tiny Dungeon вместо процедурных плейсхолдеров; собственные эффекты (тень, дуга удара, иконки) остались кодом.
 - M2: размеры и отступы под CC0 — крыса 16×16 (`RAT.originY 0.8`, `bodyOffsetY 26`, `hpBarOffsetY 46`), дверь и лестница 16×16 (48×48), стойка 80×16 (`TAVERN.counter` 240×48, центр (784, 266)), хпбар героя `KNIGHT.hpBarOffsetY 48`, маркер тавернщика `TAVERN.keeperMarkerOffsetY 60` (вместо 84), превью героя на выборе ×3 (`SELECT_SCREEN.previewScale 3`, `previewOffsetY −80`). Баланс не менялся.
 - `R` и клик на экране поражения теперь перезапускают забег с **тем же** героем (`scene.restart({ character })`); сменить героя можно клавишей `Esc` в любой момент. Раньше `R` сбрасывал всё, включая выбор героя.
@@ -45,6 +56,10 @@
 - `ArenaScene` заменена на `GameScene` (ключ сцены — `Game`, dev-хэндл: `window.__KNIGHT_QUEST__.scene.getScene('Game')`).
 - Слизни заменены крысами: `entities/Rat.ts`, `TEXTURES.rat`, константы `RAT`, раскладка `TAVERN`/`BASEMENT` вместо `STARTER_*`; «Врагов осталось» в HUD заменено целями квеста.
 - `DEPTHS` в `constants.ts` — единые полосы глубины для хпбаров (900), HUD (1000), toast (1100), баннера (1400), диалога (1500) и оверлея финала (2000).
+
+### Removed
+
+- M2.5: `public/assets/art/*.png` (15 производных PNG M2) и `tools/art/derive.mjs` — заменены сборкой текстур из `tilemap_packed.png` по `content/game.json` (`art/tileArt.ts`).
 
 ### Fixed
 

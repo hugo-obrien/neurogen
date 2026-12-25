@@ -1,8 +1,9 @@
 import Phaser from 'phaser';
 import { TEXTURES } from '../art/textures';
+import { getContent, type GameContent } from '../content';
 import { CHARACTER_IDS, COLORS, KNIGHT, SELECT_SCREEN, VIEW, type CharacterId } from '../constants';
 import { characterStats } from '../systems/characters';
-import { UI } from '../ui/strings';
+import { getUi, type UiStrings } from '../ui/strings';
 
 const DIGIT_KEYS = [
   Phaser.Input.Keyboard.KeyCodes.ONE,
@@ -27,9 +28,12 @@ export class SelectScene extends Phaser.Scene {
     this.input.setDefaultCursor('default');
     this.cameras.main.setBackgroundColor(COLORS.background);
 
+    const content = getContent();
+    const ui = getUi();
+
     this.add
-      .text(VIEW.width / 2, SELECT_SCREEN.titleY, UI.select.title, {
-        fontFamily: UI.fontFamily,
+      .text(VIEW.width / 2, SELECT_SCREEN.titleY, ui.select.title, {
+        fontFamily: ui.fontFamily,
         fontSize: '44px',
         fontStyle: 'bold',
         color: '#ffd166',
@@ -39,8 +43,8 @@ export class SelectScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     this.add
-      .text(VIEW.width / 2, SELECT_SCREEN.subtitleY, UI.select.subtitle, {
-        fontFamily: UI.fontFamily,
+      .text(VIEW.width / 2, SELECT_SCREEN.subtitleY, ui.select.subtitle, {
+        fontFamily: ui.fontFamily,
         fontSize: '20px',
         color: '#b8c2d4',
       })
@@ -57,12 +61,12 @@ export class SelectScene extends Phaser.Scene {
         startX +
         index * (SELECT_SCREEN.cardWidth + SELECT_SCREEN.cardGap) +
         SELECT_SCREEN.cardWidth / 2;
-      this.createCard(id, index, centerX, centerY);
+      this.createCard(id, index, centerX, centerY, content, ui);
     });
 
     this.add
-      .text(VIEW.width / 2, SELECT_SCREEN.hintY, UI.select.hint, {
-        fontFamily: UI.fontFamily,
+      .text(VIEW.width / 2, SELECT_SCREEN.hintY, ui.select.hint, {
+        fontFamily: ui.fontFamily,
         fontSize: '18px',
         color: '#f2f5fa',
       })
@@ -77,7 +81,14 @@ export class SelectScene extends Phaser.Scene {
     }
   }
 
-  private createCard(id: CharacterId, index: number, cx: number, cy: number): void {
+  private createCard(
+    id: CharacterId,
+    index: number,
+    cx: number,
+    cy: number,
+    content: GameContent,
+    ui: UiStrings,
+  ): void {
     const { cardWidth, cardHeight } = SELECT_SCREEN;
     const panel = this.add
       .rectangle(cx, cy, cardWidth, cardHeight, 0x151c2b, 0.94)
@@ -105,7 +116,7 @@ export class SelectScene extends Phaser.Scene {
         SELECT_SCREEN.cardsTop + SELECT_SCREEN.badgeInsetY,
         String(index + 1),
         {
-          fontFamily: UI.fontFamily,
+          fontFamily: ui.fontFamily,
           fontSize: '22px',
           fontStyle: 'bold',
           color: '#ffd166',
@@ -114,8 +125,8 @@ export class SelectScene extends Phaser.Scene {
       .setOrigin(0.5, 0);
 
     this.add
-      .text(cx, cy + SELECT_SCREEN.nameOffsetY, UI.characters[id].name, {
-        fontFamily: UI.fontFamily,
+      .text(cx, cy + SELECT_SCREEN.nameOffsetY, content.texts.characters[id].name, {
+        fontFamily: ui.fontFamily,
         fontSize: '28px',
         fontStyle: 'bold',
         color: '#f2f5fa',
@@ -123,8 +134,8 @@ export class SelectScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     this.add
-      .text(cx, cy + SELECT_SCREEN.taglineOffsetY, UI.characters[id].tagline, {
-        fontFamily: UI.fontFamily,
+      .text(cx, cy + SELECT_SCREEN.taglineOffsetY, content.texts.characters[id].tagline, {
+        fontFamily: ui.fontFamily,
         fontSize: '16px',
         color: '#b8c2d4',
         align: 'center',
@@ -132,12 +143,12 @@ export class SelectScene extends Phaser.Scene {
       })
       .setOrigin(0.5, 0);
 
-    const stats = characterStats(id);
+    const stats = characterStats(id, content);
     const lines = [
-      `${UI.select.hp}: ${stats.maxHp}`,
-      `${UI.select.damage}: ${UI.select.damageValue(stats.damage, stats.damageMultiplier)}`,
-      `${UI.select.attackSpeed}: ${UI.select.attackSpeedValue(stats.attackSpeedMultiplier)}`,
-      `${UI.select.attack}: ${UI.select.attackKinds[stats.attackKind]}`,
+      `${ui.select.hp}: ${stats.maxHp}`,
+      `${ui.select.damage}: ${ui.select.damageValue(stats.damage, stats.damageMultiplier)}`,
+      `${ui.select.attackSpeed}: ${ui.select.attackSpeedValue(stats.attackSpeedMultiplier)}`,
+      `${ui.select.attack}: ${ui.select.attackKinds[stats.attackKind]}`,
     ];
     lines.forEach((line, lineIndex) => {
       this.add
@@ -146,7 +157,7 @@ export class SelectScene extends Phaser.Scene {
           cy + SELECT_SCREEN.statsOffsetY + lineIndex * SELECT_SCREEN.statsLineSpacing,
           line,
           {
-            fontFamily: UI.fontFamily,
+            fontFamily: ui.fontFamily,
             fontSize: '17px',
             color: '#d9e0ec',
           },

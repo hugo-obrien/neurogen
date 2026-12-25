@@ -12,7 +12,7 @@
 
 ## Входы
 
-- `docs/assets.md`, `docs/ai/rules/assets-and-licenses.md`, `docs/game-design.md` §12–13, `src/game/art/textures.ts`, `src/game/sfx.ts`, `src/game/constants.ts`.
+- `docs/assets.md`, `docs/ai/rules/assets-and-licenses.md`, `docs/game-design.md` §12–13, `src/game/art/textures.ts`, `src/game/art/tileArt.ts`, `src/game/content/game.json`, `src/game/sfx.ts`, `src/game/constants.ts`.
 
 ## Обязанности
 

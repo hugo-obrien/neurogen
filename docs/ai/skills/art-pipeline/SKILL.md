@@ -2,17 +2,17 @@
 
 - **Когда использовать:** замена или добавление графики/звука: спрайты, тайлы, эффекты, SFX, фоны.
 - **Роли:** технический художник (+ геймплей-программист для подключения).
-- **Входы:** `docs/assets.md`, `docs/ai/rules/assets-and-licenses.md`, `docs/game-design.md` §12–13, `docs/tooling.md`, `src/game/art/textures.ts`, `src/game/sfx.ts`.
+- **Входы:** `docs/assets.md`, `docs/ai/rules/assets-and-licenses.md`, `docs/game-design.md` §12–13, `docs/tooling.md`, `src/game/art/textures.ts`, `src/game/art/tileArt.ts`, `src/game/content/game.json`, `src/game/sfx.ts`.
 - **Результат:** ассеты в проекте, подключены под ключами `TEXTURES` (или ключами звуков `SFX`), проверены в игре, занесены в реестр.
 
-## Этап A. CC0-пак (M2 — сделано)
+## Этап A. CC0-пак (M2/M2.5 — сделано)
 
 1. **Выбор.** Найди пак на официальном сайте автора (например, https://kenney.nl/assets/tiny-dungeon). Проверь лицензию (CC0), стиль (3/4-вид, пиксель-арт) и размеры.
 2. **Скачивание.** Скачай во временную папку вне репозитория, распакуй, посмотри `License.txt` и `Tilesheet.txt`.
 3. **Вендоринг.** В `public/assets/vendor/<author-pack>/` скопируй только нужные файлы + `LICENSE.txt` + `SOURCE.md` (автор, ссылка, дата, что внутри).
-4. **Подготовка (ImageMagick).** Нарежь/отмасштабируй/обрежь; проверь, что логический пиксель остаётся целым (масштаб ×3, `-filter point`). Для Kenney Tiny Dungeon всё делает `node tools/art/derive.mjs` (результат — `public/assets/art/<key>.png`).
-5. **Подключение.** Загрузка через `PreloadScene` (или текущий загрузчик) и маппинг «ключ `TEXTURES` → файл/кадр». Геймплейный код ключей не меняется.
-6. **Реестр.** Добавь строку в таблицу `docs/assets.md` (ID, файлы, автор, лицензия, источник, атрибуция, дата, примечания).
+4. **Спрайты Kenney Tiny Dungeon.** Отдельные PNG не нужны: 15 ролей собираются в `PreloadScene` из `tilemap_packed.png` по `art` из `src/game/content/game.json` правилами `ART_RULES` (`src/game/art/tileArt.ts`: `tile`, `character`, `wall`, `counter`, `fireball`; ×3 nearest, тонирование `tint`/`tintAlpha`). Чтобы поменять тайл роли — `npm.cmd run dev` → `http://localhost:5173/?editor` → вкладка «Спрайты» → выбрать тайл/тонирование → «Скачать game.json» → положить в `src/game/content/game.json`. Новая роль = новый `ArtKey` в `content/types.ts`, правило в `ART_RULES`, запись в `game.json` и в `TEXTURES`.
+5. **Подключение.** `PreloadScene` вызывает `createArtTextures(this, getContent().art)`; геймплейный код ключей не меняет пути и координаты тайлов.
+6. **Реестр.** Добавь строку в таблицу `docs/assets.md` (ID, файлы/роли, автор, лицензия, источник, атрибуция, дата, примечания).
 
 ## Этап B. AI-спрайты (M4)
 

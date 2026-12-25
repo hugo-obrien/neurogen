@@ -1,89 +1,225 @@
-import type { KeeperDialogueId } from '../systems/quest';
+import { getContent, type TextsContent } from '../content';
+
+/** Font stack shared by all game text objects. */
+export const FONT_FAMILY = '"Trebuchet MS", "Segoe UI", system-ui, sans-serif';
 
 /**
- * All player-facing text lives here, so the game can be localised later
- * without touching gameplay code. UI language for the prototype: Russian.
+ * All player-facing text lives in `content/game.json` (`texts`) and is editable
+ * in the dev editor. `getUi()` adds formatting helpers and the font family.
  */
-export const UI = {
-  fontFamily: '"Trebuchet MS", "Segoe UI", system-ui, sans-serif',
-  hp: 'Здоровье',
-  hint: 'WASD — движение · мышь — прицел · ЛКМ — удар · E — действие · R — заново · Esc — выбор героя',
-  defeat: 'Вы пали...',
-  restart: 'R или клик — сыграть ещё раз',
-  changeHero: 'Esc — выбрать другого героя',
-  questComplete: 'Квест выполнен',
-  doorLocked: 'Дверь заперта',
-  keyReceived: 'Получен ключ от подвала',
-  aleReceived: 'Получена кружка эля',
-  items: {
-    key: 'Ключ от подвала',
-    ale: 'Кружка эля',
+export interface UiStrings extends Omit<TextsContent, 'select'> {
+  fontFamily: string;
+  select: TextsContent['select'] & {
+    damageValue: (damage: number, multiplier: number) => string;
+    attackSpeedValue: (multiplier: number) => string;
+  };
+}
+
+export function getUi(): UiStrings {
+  const texts = getContent().texts;
+  return {
+    ...texts,
+    fontFamily: FONT_FAMILY,
+    select: {
+      ...texts.select,
+      damageValue: (damage: number, multiplier: number): string =>
+        `${damage} (×${String(multiplier).replace('.', ',')})`,
+      attackSpeedValue: (multiplier: number): string =>
+        multiplier === 1 ? 'обычная' : `×${String(multiplier).replace('.', ',')}`,
+    },
+  };
+}
+
+/** Dev-only editor UI labels and hints (Russian, like the game UI). */
+export const EDITOR = {
+  title: 'Редактор Knight Quest',
+  subtitle: 'dev-режим · ?editor',
+  tabs: {
+    art: 'Спрайты',
+    rooms: 'Комнаты',
+    balance: 'Баланс',
+    texts: 'Тексты',
+    json: 'JSON',
   },
-  prompts: {
-    talk: 'Поговорить',
-    openDoor: 'Открыть дверь',
-    exitBasement: 'Выйти наверх',
+  actions: {
+    play: 'Играть',
+    download: 'Скачать game.json',
+    upload: 'Загрузить JSON',
+    reset: 'Сбросить',
+    applyJson: 'Применить JSON',
+    remove: '×',
   },
-  locations: {
+  status: {
+    loadedDefault: 'Загружен game.json из репозитория.',
+    loadedDraft: 'Загружен черновик из браузера.',
+    draftSaved:
+      'Черновик сохранён в браузере. Скачайте game.json и положите его в src/game/content/game.json.',
+    downloaded: 'game.json скачан — положите его в src/game/content/game.json и закоммитьте.',
+    reset: 'Черновик сброшен к game.json.',
+    appliedJson: 'JSON применён.',
+    errorPrefix: 'Ошибка: ',
+  },
+  art: {
+    rolesTitle: 'Роли и спрайты',
+    pickerTitle: 'Тайл Kenney Tiny Dungeon (12×11)',
+    tintTitle: 'Тонирование',
+    tintEnable: 'Тонировать',
+    tintColor: 'Цвет',
+    tintAlpha: 'Прозрачность',
+    roleLabels: {
+      floor: 'Пол подвала',
+      wall: 'Стена подвала',
+      'tavern-floor': 'Пол таверны',
+      'tavern-wall': 'Стена таверны',
+      knight: 'Рыцарь',
+      greatsword: 'Двуручник',
+      rogue: 'Плут',
+      wizard: 'Маг',
+      keeper: 'Тавернщик',
+      rat: 'Крыса',
+      fireball: 'Огненный шар',
+      'bar-counter': 'Стойка',
+      'door-closed': 'Дверь закрытая',
+      'door-open': 'Дверь открытая',
+      'stairs-up': 'Лестница',
+    } satisfies Record<string, string>,
+  },
+  rooms: {
+    title: 'Комната',
     tavern: 'Таверна',
     basement: 'Подвал',
+    tools: {
+      floor: 'Кисть: пол',
+      wall: 'Кисть: стена',
+      spawn: 'Точка старта',
+      spawnFromOther: 'Точка прихода',
+      keeper: 'Тавернщик',
+      keeperTalk: 'Точка разговора',
+      counter: 'Стойка (центр)',
+      door: 'Дверь',
+      doorPoint: 'Точка у двери',
+      exit: 'Лестница',
+      exitPoint: 'Точка у лестницы',
+      ratSpawn: 'Добавить крысу',
+    },
+    floorRole: 'Пол (роль спрайта)',
+    wallRole: 'Стена (роль спрайта)',
+    floorTint: 'Оттенок шахматных клеток',
+    noTint: 'Без оттенка',
+    keeperMarker: 'Высота маркера над тавернщиком',
+    counterWidth: 'Ширина стойки',
+    counterHeight: 'Высота стойки',
+    ratList: 'Точки спавна крыс',
+    ratCountHint: (count: number): string =>
+      `Крыс в подвале: ${count}. Не забудьте поправить текст диалога, если изменили число.`,
+    hintBrush: 'Кликните или протяните по комнате, чтобы закрасить клетки.',
+    hintPoint: 'Кликните по комнате, чтобы поставить точку (шаг 12 px).',
+    hintRat: 'Кликните по комнате, чтобы добавить крысу.',
+    markerSpawn: 'Старт',
+    markerSpawnFromOther: 'Приход',
+    markerKeeper: 'Тавернщик',
+    markerTalk: 'Разговор',
+    markerCounter: 'Стойка',
+    markerDoor: 'Дверь',
+    markerDoorPoint: 'Вход',
+    markerExit: 'Лестница',
+    markerExitPoint: 'Выход',
+    markerRat: 'Крыса',
   },
-  objectives: {
-    talkToKeeper: 'Поговорите с тавернщиком',
-    goToBasement: 'Спуститесь в подвал',
-    ratsLeft: 'Крыс осталось',
-    returnToKeeper: 'Вернитесь к тавернщику',
-    done: 'Приключение удалось',
-  },
-  select: {
-    title: 'Выберите героя',
-    subtitle: 'Четыре героя — четыре способа рубить крыс',
-    hint: 'Клик по карточке или клавиши 1–4 — начать',
-    hp: 'Здоровье',
-    damage: 'Урон',
-    attackSpeed: 'Скорость атаки',
-    attack: 'Атака',
-    attackKinds: {
+  balance: {
+    hero: 'Герой (общее)',
+    characters: 'Герои',
+    rat: 'Крыса',
+    fireball: 'Огненный шар',
+    derived: (damage: number, cooldown: number): string =>
+      `Урон: ${damage} · кулдаун: ${cooldown} мс`,
+    fields: {
+      interactRadius: 'Радиус взаимодействия',
+      speed: 'Скорость',
+      attackDamage: 'Базовый урон',
+      attackRange: 'Дальность удара',
+      attackHalfAngleDeg: 'Полуугол удара (°)',
+      attackCooldownMs: 'Базовый кулдаун (мс)',
+      invulnerableMs: 'Неуязвимость после урона (мс)',
+      maxHp: 'Здоровье',
+      damageMultiplier: 'Множитель урона',
+      attackSpeedMultiplier: 'Множитель скорости атаки',
+      attackKind: 'Тип атаки',
+      contactDamage: 'Контактный урон',
+      hitStunMs: 'Оглушение от удара (мс)',
+      knockback: 'Отбрасывание',
+      lifetimeMs: 'Время жизни (мс)',
+      spawnOffset: 'Смещение спавна',
+      chestOffset: 'Высота груди',
+      hitRadius: 'Радиус попадания',
       melee: 'Ближний бой',
-      fireball: 'Огненный шар',
-    },
-    damageValue: (damage: number, multiplier: number): string =>
-      `${damage} (×${String(multiplier).replace('.', ',')})`,
-    attackSpeedValue: (multiplier: number): string =>
-      multiplier === 1 ? 'обычная' : `×${String(multiplier).replace('.', ',')}`,
-  },
-  characters: {
-    knight: {
-      name: 'Рыцарь',
-      tagline: 'Меч и щит: ровный боец ближнего боя.',
-    },
-    greatsword: {
-      name: 'Двуручник',
-      tagline: 'Тяжёлый двуручный меч: бьёт сильнее, но здоровья меньше.',
-    },
-    rogue: {
-      name: 'Плут',
-      tagline: 'Два кинжала: молниеносные удары, но хрупкое здоровье.',
-    },
-    wizard: {
-      name: 'Маг',
-      tagline: 'Посох и огненный шар в сторону курсора.',
+      fireballKind: 'Огненный шар',
     },
   },
-  speakerKeeper: 'Тавернщик',
-  dialogueNext: 'E / ЛКМ — далее',
+  texts: {
+    groups: {
+      hud: 'HUD и общие',
+      items: 'Предметы и подсказки',
+      world: 'Локации и цели',
+      select: 'Экран выбора героя',
+      characters: 'Имена и описания героев',
+      dialogues: 'Диалоги тавернщика',
+    },
+    labels: {
+      hp: 'Здоровье (HUD)',
+      hint: 'Подсказка управления',
+      defeat: 'Поражение',
+      restart: 'Рестарт',
+      changeHero: 'Смена героя',
+      questComplete: 'Баннер квеста',
+      doorLocked: 'Дверь заперта',
+      keyReceived: 'Получено: ключ',
+      aleReceived: 'Получено: эль',
+      itemKey: 'Предмет: ключ',
+      itemAle: 'Предмет: эль',
+      promptTalk: 'Подсказка: поговорить',
+      promptOpenDoor: 'Подсказка: открыть дверь',
+      promptExit: 'Подсказка: выйти наверх',
+      locTavern: 'Локация: таверна',
+      locBasement: 'Локация: подвал',
+      objTalk: 'Цель: поговорить',
+      objBasement: 'Цель: спуститься',
+      objRats: 'Цель: крыс осталось',
+      objReturn: 'Цель: вернуться',
+      objDone: 'Цель: готово',
+      selectTitle: 'Заголовок',
+      selectSubtitle: 'Подзаголовок',
+      selectHint: 'Подсказка',
+      selectHp: 'Здоровье',
+      selectDamage: 'Урон',
+      selectAttackSpeed: 'Скорость атаки',
+      selectAttack: 'Атака',
+      selectMelee: 'Тип: ближний бой',
+      selectFireball: 'Тип: огненный шар',
+      charKnight: 'Рыцарь',
+      charGreatsword: 'Двуручник',
+      charRogue: 'Плут',
+      charWizard: 'Маг',
+      name: 'Имя',
+      tagline: 'Описание',
+      speakerKeeper: 'Имя говорящего',
+      dialogueNext: 'Подсказка диалога',
+      offer: 'Оффер (по строке)',
+      waiting: 'Ожидание',
+      reward: 'Награда',
+      thanks: 'Благодарность',
+    },
+  },
+  stageHint: {
+    art: 'Превью всех ролей из текущего маппинга тайлов. Выберите роль и тайл слева.',
+    balance: 'Превью комнаты обновляется сразу; изменения вступят в игру после «Играть».',
+    texts: 'Превью комнаты обновляется сразу; изменения вступят в игру после «Играть».',
+    json: 'Полный JSON черновика. Можно править вручную и нажать «Применить JSON».',
+    roomsBrush: 'Кликните или протяните по комнате, чтобы закрасить клетки.',
+    roomsPoint: 'Кликните по комнате, чтобы поставить точку (шаг 12 px).',
+    roomsRat: 'Кликните по комнате, чтобы добавить крысу.',
+  },
+  common: {
+    jsonTitle: 'game.json',
+  },
 } as const;
-
-/** Tavernkeeper dialogue lines, keyed by the dialogue picked from the quest stage. */
-export const KEEPER_DIALOGUES: Record<KeeperDialogueId, readonly string[]> = {
-  offer: [
-    'Доброго вечера, странник! Беда у меня: в подвале завелись крысы, спасу нет.',
-    'Убей трёх крыс и возвращайся — я щедро отблагодарю. Вот ключ от двери в подвал, держи.',
-  ],
-  waiting: ['Крысы всё ещё шумят в подвале? Дверь внизу, ключ у тебя — ступай, герой.'],
-  reward: [
-    'Вот это работа! Крыс как не бывало — спасибо тебе, герой!',
-    'Держи кружку эля, лучшего в округе. Пей на здоровье!',
-  ],
-  thanks: ['Приятного вечера, герой! Кружка эля всегда к твоим услугам.'],
-};

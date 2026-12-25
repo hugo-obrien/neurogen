@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { DEPTHS, VIEW } from '../constants';
-import { UI } from './strings';
+import { getUi } from './strings';
 
 const PANEL_WIDTH = 1120;
 const PANEL_HEIGHT = 180;
@@ -20,18 +20,19 @@ export class DialogueBox extends Phaser.GameObjects.Container {
   constructor(scene: Phaser.Scene) {
     const panelY = VIEW.height - 160;
     const left = VIEW.width / 2 - PANEL_WIDTH / 2 + 32;
+    const ui = getUi();
 
     const panel = scene.add
       .rectangle(VIEW.width / 2, panelY, PANEL_WIDTH, PANEL_HEIGHT, 0x10141f, 0.95)
       .setStrokeStyle(2, 0xf0c04a, 0.85);
     const speakerText = scene.add.text(left, panelY - PANEL_HEIGHT / 2 + 16, '', {
-      fontFamily: UI.fontFamily,
+      fontFamily: ui.fontFamily,
       fontSize: '24px',
       fontStyle: 'bold',
       color: '#f0c04a',
     });
     const bodyText = scene.add.text(left, panelY - PANEL_HEIGHT / 2 + 58, '', {
-      fontFamily: UI.fontFamily,
+      fontFamily: ui.fontFamily,
       fontSize: '23px',
       color: '#f2f5fa',
       lineSpacing: 8,
@@ -41,9 +42,9 @@ export class DialogueBox extends Phaser.GameObjects.Container {
       .text(
         VIEW.width / 2 + PANEL_WIDTH / 2 - 28,
         panelY + PANEL_HEIGHT / 2 - 16,
-        UI.dialogueNext,
+        ui.dialogueNext,
         {
-          fontFamily: UI.fontFamily,
+          fontFamily: ui.fontFamily,
           fontSize: '16px',
           color: '#f2f5fa',
         },

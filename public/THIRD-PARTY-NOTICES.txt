@@ -36,8 +36,9 @@ Assets
 
 - Kenney Tiny Dungeon (https://kenney.nl/assets/tiny-dungeon), author Kenney
   (www.kenney.nl) - CC0 1.0 Universal (public domain dedication). Files live in
-  assets/vendor/kenney-tiny-dungeon/ together with the original LICENSE.txt;
-  sprites derived from that pack live in assets/art/ (same CC0 1.0).
+  assets/vendor/kenney-tiny-dungeon/ together with the original LICENSE.txt.
+  The game builds its sprite textures at runtime from that pack's tilesheet
+  (same CC0 1.0); no separate derived art files are shipped.
 - Sound effects generated with jsfxr (https://github.com/chr15m/jsfxr,
   Unlicense / public domain) from the project's own presets; the generated
   audio files (assets/sfx/) are public domain.

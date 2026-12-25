@@ -1,10 +1,13 @@
 import Phaser from 'phaser';
-import { ART_BASE, CC0_TEXTURES, createEffectTextures } from '../art/textures';
+import { createArtTextures, SHEET_KEY, SHEET_URL } from '../art/tileArt';
+import { createEffectTextures } from '../art/textures';
+import { getContent } from '../content';
 import { SFX, SFX_BASE } from '../sfx';
 
 /**
- * First scene: loads the CC0 sprites and jsfxr sound effects once, creates the
- * own-art effect textures and hands over to the hero select screen.
+ * First scene: loads the CC0 tilesheet and jsfxr sound effects once, builds the
+ * role textures from `content/game.json`, creates the own-art effect textures
+ * and hands over to the hero select screen.
  */
 export class PreloadScene extends Phaser.Scene {
   constructor() {
@@ -12,15 +15,14 @@ export class PreloadScene extends Phaser.Scene {
   }
 
   preload(): void {
-    for (const key of CC0_TEXTURES) {
-      this.load.image(key, `${ART_BASE}${key}.png`);
-    }
+    this.load.image(SHEET_KEY, SHEET_URL);
     for (const key of Object.values(SFX)) {
       this.load.audio(key, `${SFX_BASE}${key}.ogg`);
     }
   }
 
   create(): void {
+    createArtTextures(this, getContent().art);
     createEffectTextures(this);
     this.scene.start('Select');
   }

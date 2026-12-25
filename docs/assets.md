@@ -1,27 +1,28 @@
 # Ассеты: пайплайн, реестр, лицензии
 
-- **Версия:** 0.4 (2026-12-25)
+- **Версия:** 0.5 (2026-12-25)
 - **Правила:** `docs/ai/rules/assets-and-licenses.md`; **скилл:** `docs/ai/skills/art-pipeline/SKILL.md`; **инструменты:** `docs/tooling.md`.
-- **Текущая стадия:** M2 — основные объекты и 4 SFX на CC0-графике Kenney Tiny Dungeon и `jsfxr`; собственные эффекты (тень, дуга удара, иконки HUD) рисуются кодом; AI-спрайты — M4.
+- **Текущая стадия:** M2 + M2.5 — 15 ролей-спрайтов собираются в рантайме из тайлшита Kenney Tiny Dungeon по `src/game/content/game.json` (`art`), 4 SFX — `jsfxr`; собственные эффекты (тень, дуга удара, иконки HUD) рисуются кодом; спрайты и точки меняются в dev-редакторе `?editor`; AI-спрайты — M4.
 
 ## 1. Три стадии пайплайна
 
 | Стадия | Что используется | Статус | Когда заменяется |
 | --- | --- | --- | --- |
 | 1. Собственная графика кодом | `src/game/art/textures.ts` (`CanvasTexture`, масштаб ×3): тень, дуга удара, иконки ключа и кружки | Работает в игре | Не обязательна к замене (эффекты и иконки) |
-| 2. CC0-паки | Kenney Tiny Dungeon (CC0) → производные PNG в `public/assets/art/` (15 файлов, грузит `PreloadScene`) | Работает в игре | M4: часть → AI-спрайты (если решим) |
+| 2. CC0-паки | Kenney Tiny Dungeon (CC0): `public/assets/vendor/kenney-tiny-dungeon/tilemap_packed.png` → 15 текстур-ролей в `PreloadScene` (`art/tileArt.ts`) по `content/game.json` (`art`); тайл и тонирование выбираются в `?editor` → «Спрайты» | Работает в игре | M4: часть → AI-спрайты (если решим) |
 | 3. AI-спрайты | Внешний генератор или локальный (ComfyUI/InvokeAI) — решение на M4 | Не начата | — |
 
-Ключи текстур (`TEXTURES` в `art/textures.ts`) — стабильный интерфейс: `floor`, `wall`, `tavern-floor`, `tavern-wall`, `shadow`, `knight`, `greatsword`, `rogue`, `wizard`, `fireball`, `rat`, `keeper`, `bar-counter`, `door-closed`, `door-open`, `stairs-up`, `slash`, `key-icon`, `mug-icon`. Ключи героев совпадают с id из `CHARACTERS` (`TEXTURES[id]`). 15 ключей с файлами (`CC0_TEXTURES`) загружаются в `PreloadScene` из `assets/art/<key>.png`; 4 собственных (`shadow`, `slash`, `key-icon`, `mug-icon`) создаются в `createEffectTextures()`. Геймплейный код ключей не знает путей к файлам. Ключ `slime` удалён в M1 вместе с заменой слизней на крыс (`rat`).
+Ключи текстур (`TEXTURES` в `art/textures.ts`) — стабильный интерфейс: `floor`, `wall`, `tavern-floor`, `tavern-wall`, `shadow`, `knight`, `greatsword`, `rogue`, `wizard`, `fireball`, `rat`, `keeper`, `bar-counter`, `door-closed`, `door-open`, `stairs-up`, `slash`, `key-icon`, `mug-icon`. Ключи героев совпадают с id из `CHARACTER_IDS` (`TEXTURES[id]`). 15 ключей-ролей (`ART_KEYS` в `content/types.ts`) собираются в `createArtTextures()` из тайлшита по `content.art`; 4 собственных (`shadow`, `slash`, `key-icon`, `mug-icon`) создаются в `createEffectTextures()`. Геймплейный код не знает ни путей к файлам, ни координат тайлов. Ключ `slime` удалён в M1 вместе с заменой слизней на крыс (`rat`).
 
 ## 2. Реестр ассетов
 
 | ID | Файлы | Автор | Лицензия | Источник | Атрибуция | Добавлено | Примечания |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `kenney-tiny-dungeon` | `public/assets/vendor/kenney-tiny-dungeon/tilemap_packed.png`, `tilemap.png`, `Tilesheet.txt` | Kenney (www.kenney.nl) | CC0 1.0 | https://kenney.nl/assets/tiny-dungeon | не обязательна (указываем) | 2026-12-23, agent | Tiny Dungeon 1.0 (05-07-2022), 130+ ассетов, тайл 16×16; `tilemap_packed.png` 192×176 (12×11 тайлов, без зазоров), `tilemap.png` — с зазорами 1 px (для Tiled) |
-| `art-cc0-derived` | `public/assets/art/*.png` (15 файлов: `floor`, `wall`, `tavern-floor`, `tavern-wall`, `knight`, `greatsword`, `rogue`, `wizard`, `fireball`, `rat`, `keeper`, `bar-counter`, `door-closed`, `door-open`, `stairs-up`) | Kenney (исходные тайлы), нарезка — проект | CC0 1.0 | https://kenney.nl/assets/tiny-dungeon | не обязательна (указываем Kenney) | 2026-12-25, agent | Производные от `kenney-tiny-dungeon` (см. §4): обрезка/склейка/тоновая заливка/прозрачность и ×3 nearest (`-filter point`); воспроизводится `node tools/art/derive.mjs` (ImageMagick). Имена файлов = ключи `TEXTURES` |
+| `kenney-tiny-dungeon` | `public/assets/vendor/kenney-tiny-dungeon/tilemap_packed.png`, `tilemap.png`, `Tilesheet.txt`, `LICENSE.txt`, `SOURCE.md` | Kenney (www.kenney.nl) | CC0 1.0 | https://kenney.nl/assets/tiny-dungeon | не обязательна (указываем) | 2026-12-23, agent | Tiny Dungeon 1.0 (05-07-2022), 130+ ассетов, тайл 16×16; `tilemap_packed.png` 192×176 (12×11 тайлов, без зазоров) — используется игрой в рантайме; `tilemap.png` — с зазорами 1 px (для Tiled) |
+| `art-tile-roles` | 15 CanvasTexture в рантайме (`ART_KEYS`: `floor`, `wall`, `tavern-floor`, `tavern-wall`, `knight`, `greatsword`, `rogue`, `wizard`, `keeper`, `rat`, `fireball`, `bar-counter`, `door-closed`, `door-open`, `stairs-up`) | Kenney (исходные тайлы), сборка — проект | CC0 1.0 | https://kenney.nl/assets/tiny-dungeon | не обязательна (указываем Kenney) | 2026-12-25, agent (M2.5) | Собираются из `kenney-tiny-dungeon` в `PreloadScene` по `art` из `src/game/content/game.json` (`art/tileArt.ts`): ×3 nearest, правила `tile`/`character`/`wall`/`counter`/`fireball`, тонирование `tint`/`tintAlpha`. Попиксельно совпадают с прежними M2 PNG (0 отличий); файлы `public/assets/art/` и `tools/art/derive.mjs` удалены в M2.5. Тайл и цвет редактируются в `?editor` → «Спрайты» |
 | `own-art-effects` | `public/assets/art/` не используются — код `src/game/art/textures.ts` | проект (код) | собственная графика | — | — | 2026-12-24, agent; обновлено 2026-12-25 | `shadow` (16×6), `slash` (48×48), `key-icon` (12×8), `mug-icon` (10×10) — CanvasTexture ×3, создаются один раз |
 | `sfx-jsfxr` | `public/assets/sfx/*.ogg` (4 файла: `sfx-slash`, `sfx-hit`, `sfx-rat-death`, `sfx-player-hurt`) | проект (пресеты), синтез `jsfxr` | собственная генерация / public domain (jsfxr — Unlicense) | пресеты `tools/sfx/*.sfxr.json`, генератор `tools/sfx/generate.mjs` | не требуется | 2026-12-25, agent | OGG Vorbis (`-q:a 5`), длительности 0,19–0,26 с; параметры и громкости — §6 |
+| `game-content` | `src/game/content/game.json` (JSON) | проект | собственная (контент игры) | — | — | 2026-12-25, agent (M2.5) | Баланс, комнаты, маппинг тайлов и тексты; валидируется `systems/content.ts::parseContent`; редактируется в `?editor` и экспортируется тем же файлом |
 | `project-favicon` | `public/favicon.svg` | проект (сгенерировано агентом) | собственная графика | — | — | 2026-12-23, agent | Щит с мечом, SVG, 32×32 viewBox |
 
 Рядом с вендорным паком лежат `LICENSE.txt` и `SOURCE.md` с той же информацией.
@@ -30,7 +31,7 @@
 
 | Что | Откуда | Этап | Примечания |
 | --- | --- | --- | --- |
-| Тайлы/карты таверны и подвала (и будущих комнат) | Tiled → JSON | Не раньше data-driven комнат (M3+) | Сейчас для двух экранов комнаты строятся кодом из CC0-тайлов; `tilemap.png` (зазор 1 px) пригодится для Tiled |
+| Тайлы/карты таверны и подвала (и будущих комнат) | Tiled → JSON | Не раньше data-driven комнат общего вида (M3+) | Сейчас комнаты заданы сеткой `rooms.*.grid` + точками в `game.json` и строятся кодом; `tilemap.png` (зазор 1 px) пригодится для Tiled |
 | Дополнительные звуки: шаги, дверь, реплики, награда, музыка таверны | jsfxr / свободные CC0-ассеты / собственный синтез | M3+ | Формат OGG/MP3, громкие пики не выше ~−1 dB, громкость 0.2–0.5 |
 | Спрайты/фоны в стиле игры (анимации, портреты, AI-варианты) | AI-генерация + ручная чистка | M4 | Только после решения пользователя; каждый ассет — в журнал AI ниже |
 
@@ -38,47 +39,48 @@
 
 | Объект | Логический размер | Экранный размер (×3) | Точка опоры / примечание |
 | --- | --- | --- | --- |
-| Пол | 16×16 | 48×48 | Тайл замощается, `depth = 0`; шахматный оттенок через tint (`0xdde5f2` подвал, `0xe6d2b8` таверна) |
-| Стена | 16×24 | 48×72 | `origin (0.5, 1)` в низу клетки; верхняя грань выступает на 24 px; композит из тайла (см. §4) |
-| Герой (`knight`, `greatsword`, `rogue`, `wizard`) | 18×24 | 54×72 | `originY = 20/24 ≈ 0.833`; арт 16×16 вписан в x=1, y=8 (низ выровнен); хитбокс 28×14 у ступней; хпбар на `y − 48`; на экране выбора превью ×3 (162×216) |
-| Огненный шар (`fireball`) | 10×11 | 30×33 | Снаряд мага; фон исходного тайла вырезан (прозрачный), летит по `FIREBALL` |
-| Тавернщик (`keeper`) | 18×24 | 54×72 | `originY = 20/24`; стоит за стойкой, без физики; маркер «!»/«?» на `y − 60` |
-| Крыса (`rat`) | 16×16 | 48×48 | `originY = 0.8`; хитбокс 24×14 (`bodyOffsetY = 26`); хпбар на `y − 46`; разворот по горизонтали к цели |
-| Пол таверны | 16×16 | 48×48 | Тёплый тайл `tavern-floor` |
-| Стена таверны | 16×24 | 48×72 | Тот же кирпич, тёплый оттенок `#c48b56` (colorize 45%) |
-| Стойка (`bar-counter`) | 80×16 | 240×48 | `origin (0.5, 1)` в (784, 290), `depth = 290`; 5 тайлов шкафчиков в ряд; статичный коллайдер 240×48 (центр (784, 266)) |
-| Дверь (`door-closed`, `door-open`) | 16×16 | 48×48 | `origin (0.5, 1)` в (616, 622), `depth = 626` (поверх стены нижнего ряда) |
-| Лестница (`stairs-up`) | 16×16 | 48×48 | `origin (0.5, 1)` в (616, 622), `depth = 626` |
+| Пол | 16×16 | 48×48 | Правило `tile`; тайл замощается, `depth = 0`; шахматный оттенок `rooms.*.floorTintAlt` через tint (по умолчанию `#e6d2b8` таверна, `#dde5f2` подвал) |
+| Стена | 16×24 | 48×72 | Правило `wall`; `origin (0.5, 1)` в низу клетки; верхняя грань выступает на 24 px; каждая клетка `#` в `grid` даёт спрайт и статический коллайдер 48×48 |
+| Герой (`knight`, `greatsword`, `rogue`, `wizard`) | 18×24 | 54×72 | Правило `character`; `originY = 20/24 ≈ 0.833`; арт 16×16 вписан в x=1, y=8 (низ выровнен); хитбокс 28×14 у ступней; хпбар на `y − 48`; на экране выбора превью ×3 (162×216) |
+| Огненный шар (`fireball`) | 10×11 | 30×33 | Правило `fireball`: кроп 10×11 из тайла (+4,+1), фон `#52607C`/`#8B9BB4`/`#C0CBDC` → прозрачный; летит по `balance.fireball` |
+| Тавернщик (`keeper`) | 18×24 | 54×72 | Правило `character`; `originY = 20/24`; стоит в `rooms.tavern.keeper`, без физики; маркер «!»/«?» на `y − rooms.tavern.keeperMarkerOffsetY` (по умолчанию 60) |
+| Крыса (`rat`) | 16×16 | 48×48 | Правило `tile`; `originY = 0.8`; хитбокс 24×14 (`bodyOffsetY = 26`); хпбар на `y − 46`; разворот по горизонтали к цели |
+| Пол таверны | 16×16 | 48×48 | Роль `tavern-floor` (по умолчанию `r4c1`) |
+| Стена таверны | 16×24 | 48×72 | Роль `tavern-wall` (по умолчанию `r3c4` + тонирование `#c48b56`, `tintAlpha 0.45`) |
+| Стойка (`bar-counter`) | 80×16 | 240×48 | Правило `counter` (5 копий тайла в ряд); `origin (0.5, 1)` в `counter.y + counter.height / 2`, `depth` = низ; статичный коллайдер `counter.width × counter.height` с центром `(counter.x, counter.y)`; по умолчанию 240×48 в (784, 266), низ 290 |
+| Дверь (`door-closed`, `door-open`) | 16×16 | 48×48 | Правило `tile`; `origin (0.5, 1)` в `rooms.tavern.door` (по умолчанию (616, 622)), `depth = y + 4` (поверх стены нижнего ряда) |
+| Лестница (`stairs-up`) | 16×16 | 48×48 | Правило `tile`; `origin (0.5, 1)` в `rooms.basement.exit` (по умолчанию (616, 622)), `depth = y + 4` |
 | Тень | 16×6 | 48×18 | Эллипс, `alpha 0.35`, `depth = y − 1` |
 | Дуга удара (`slash`) | 48×48 | 144×144 | Центр дуги в `(4, 24)` логических px; радиус 28 → 84 px |
 | Иконка ключа (`key-icon`) | 12×8 | 36×24 (в HUD 30×20) | HUD-предмет «Ключ от подвала» |
 | Иконка кружки (`mug-icon`) | 10×10 | 30×30 | HUD-предмет «Кружка эля» |
-| Клетка комнаты | 16×16 | 48×48 | Комната 16×11 клеток = 768×528 px |
+| Клетка комнаты | 16×16 | 48×48 | Комната 16×11 клеток = 768×528 px, `world.bounds` — вся комната; координаты и точки — в `rooms` из `game.json` |
 
-Требования: палитра и стиль — `docs/game-design.md` §12; масштаб только целочисленный (`-filter point`), без сглаживания; фон спрайтов прозрачный (кроме тайлов пола/стен); имена файлов `kebab-case`.
+Требования: палитра и стиль — `docs/game-design.md` §12; масштаб только целочисленный (×3, nearest, без сглаживания); фон объектных спрайтов прозрачный (тайлы пола/стен — нет); координаты тайлов — в `content/game.json`, не в коде.
 
 ## 4. Как использовать Kenney Tiny Dungeon
 
-- **Тайлшит:** `tilemap_packed.png` — 12 колонок × 11 строк тайлов 16×16 без зазоров (индекс `r<row>c<col>`, с нуля). `tilemap.png` — те же тайлы с зазором 1 px (для Tiled).
-- **Производные файлы:** `node tools/art/derive.mjs` (ImageMagick из `PATH` или `MAGICK`; запускается из любой папки). Скрипт перезаписывает `public/assets/art/*.png`; после правок маппинга обновите таблицу ниже и реестр.
+- **Тайлшит:** `tilemap_packed.png` — 12 колонок × 11 строк тайлов 16×16 без зазоров (индекс `r<row>c<col>`, с нуля; 132 тайла). `tilemap.png` — те же тайлы с зазором 1 px (для Tiled).
+- **Сборка текстур:** `src/game/art/tileArt.ts` — `ART_RULES` (роль → правило), `buildRoleCanvas(sheet, rule, spec)` (один CanvasTexture) и `createArtTextures(scene, art)` (все 15 ролей в `PreloadScene`). Редактор `?editor` использует тот же `buildRoleCanvas` для предпросмотра.
+- **Как поменять спрайт:** запустите `npm.cmd run dev` → `http://localhost:5173/?editor` → вкладка «Спрайты» → выберите роль и любой из 132 тайлов (при необходимости включите тонирование `tint`/`tintAlpha`) → «Скачать game.json» → положите файл в `src/game/content/game.json`. Ручная правка JSON тоже работает (после правки — «Загрузить JSON» или перезапуск dev-сервера).
 
-| Файл (`public/assets/art/`) | Исходник в `tilemap_packed.png` | Обработка |
+| Роль (`content.art`) | Исходник в `tilemap_packed.png` (по умолчанию) | Правило сборки |
 | --- | --- | --- |
-| `knight.png` | `r8c0` (рыцарь в полном шлеме) | 16×16 → слот 18×24 (x=1, y=8) → ×3 |
-| `greatsword.png` | `r8c2` (воин в броне, коричневые волосы) | то же |
-| `rogue.png` | `r9c3` (капюшон/маска) | то же |
-| `wizard.png` | `r7c0` (фиолетовая роба, борода) | то же |
-| `keeper.png` | `r7c2` (лысый бородатый, коричневая туника) | то же |
-| `rat.png` | `r10c3` (коричневый зверь) | 16×16 → ×3 |
-| `fireball.png` | `r2c5`, область cols 4..13, rows 1..11 (`-crop 10x11+84+33`) | ключ фона `#52607C`, `#8B9BB4`, `#C0CBDC` → прозрачный; ×3 |
-| `floor.png` | `r3c1` (сине-серый каменный пол) | 16×16 → ×3 |
-| `tavern-floor.png` | `r4c1` (тёплый песчаный пол) | 16×16 → ×3 |
-| `wall.png` | `r3c4` (сине-серый кирпич) | строки 8..15 тайла сверху + полный тайл снизу (`-append`) → 16×24 → ×3 |
-| `tavern-wall.png` | `r3c4` | то же + `-fill '#c48b56' -colorize 45%` → ×3 |
-| `bar-counter.png` | `r6c3` (деревянный шкафчик) ×5 | 5 копий в ряд (`+append`) → 80×16 → ×3 |
-| `door-closed.png` | `r3c10` (закрытая дверь) | 16×16 → ×3 |
-| `door-open.png` | `r2c10` (проём) | 16×16 → ×3 |
-| `stairs-up.png` | `r1c6` (лестница) | 16×16 → ×3 |
+| `knight` | `r8c0` (рыцарь в полном шлеме) | `character`: 16×16 → слот 18×24 (x=1, y=8) → ×3 |
+| `greatsword` | `r8c2` (воин в броне, коричневые волосы) | `character` |
+| `rogue` | `r9c3` (капюшон/маска) | `character` |
+| `wizard` | `r7c0` (фиолетовая роба, борода) | `character` |
+| `keeper` | `r7c2` (лысый бородатый, коричневая туника) | `character` |
+| `rat` | `r10c3` (коричневый зверь) | `tile`: 16×16 → ×3 (48×48) |
+| `fireball` | `r2c5` | `fireball`: кроп 10×11 (+4,+1), 3 цвета фона → прозрачный, ×3 (30×33) |
+| `floor` | `r3c1` (сине-серый каменный пол) | `tile` |
+| `tavern-floor` | `r4c1` (тёплый песчаный пол) | `tile` |
+| `wall` | `r3c4` (сине-серый кирпич) | `wall`: строки 8..15 тайла сверху + полный тайл снизу → 16×24 → ×3 (48×72) |
+| `tavern-wall` | `r3c4`, `tint: "#c48b56"`, `tintAlpha: 0.45` | `wall` + тонирование `source-atop` |
+| `bar-counter` | `r6c3` (деревянный шкафчик) | `counter`: 5 копий в ряд → 80×16 → ×3 (240×48) |
+| `door-closed` | `r3c10` (закрытая дверь) | `tile` (48×48) |
+| `door-open` | `r2c10` (проём) | `tile` (48×48) |
+| `stairs-up` | `r1c6` (лестница) | `tile` (48×48) |
 
 - **Содержимое пака:** тайлы подземелья (полы, кирпичные стены, двери, решётки, сундуки), герои (маг, воин, лучник, рыцарь и др.), монстры, оружие, предметы.
 - **Просмотр:** `magick public/assets/vendor/kenney-tiny-dungeon/tilemap_packed.png -filter point -resize 400% preview-4x.png` (во временной папке, не коммитить).
@@ -107,12 +109,13 @@
 | `sfx-player-hurt` | `tools/sfx/sfx-player-hurt.sfxr.json` | 0,26 с | 0.5 | `handleContact()` — при уроне герою (i-frames 750 мс ограничивают частоту) |
 
 - **Пики:** −1.0…0.0 dB; средняя громкость −14…−10 dB (без резкого высокочастотного писка).
+- **Редактор:** звук в `?editor` не редактируется (меняется через пресеты и `sfx.ts`).
 - **Позже:** фоновая музыка таверны, шаги, открытие двери, реплики диалога, получение награды.
 
 ## 7. Лицензионные итоги
 
 - Код игры: проприетарная лицензия (все права защищены), © 2026 Hugo O'Brien, Vain Labor — см. `LICENSE` и `docs/decisions/0005-proprietary-license.md`.
-- `public/assets/vendor/kenney-tiny-dungeon/` и производные `public/assets/art/`: CC0 1.0 (исходники Kenney) — можно использовать в личных, образовательных и коммерческих проектах без указания автора; мы указываем автора добровольно.
+- `public/assets/vendor/kenney-tiny-dungeon/` (и собираемые из него в рантайме текстуры): CC0 1.0 (исходники Kenney) — можно использовать в личных, образовательных и коммерческих проектах без указания автора; мы указываем автора добровольно.
 - `public/assets/sfx/`: сгенерированы `jsfxr` из собственных пресетов проекта (jsfxr — Unlicense/public domain); ограничений на использование нет.
-- Собственные эффекты и иконки в `src/game/art/textures.ts` и `public/favicon.svg` — собственная графика проекта.
+- `src/game/content/game.json`, собственные эффекты и иконки в `src/game/art/textures.ts` и `public/favicon.svg` — собственная графика/контент проекта.
 - Инструменты (ImageMagick, Tiled, GIMP, FFmpeg, Pixelorama) — см. `docs/tooling.md`; их лицензии не распространяются на созданные с их помощью файлы.

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CHARACTER_IDS, KNIGHT, RAT } from '../constants';
+import { DEFAULT_CONTENT } from '../content';
+import { CHARACTER_IDS } from '../constants';
 import { characterStats, isCharacterId } from './characters';
 
 describe('characterStats', () => {
@@ -52,13 +53,14 @@ describe('characterStats', () => {
   });
 
   it('derives damage and cooldown from the shared base constants', () => {
-    expect(characterStats('greatsword').damage).toBe(Math.round(KNIGHT.attackDamage * 1.5));
-    expect(characterStats('rogue').cooldownMs).toBe(KNIGHT.attackCooldownMs / 2);
+    const { hero, rat } = DEFAULT_CONTENT.balance;
+    expect(characterStats('greatsword').damage).toBe(Math.round(hero.attackDamage * 1.5));
+    expect(characterStats('rogue').cooldownMs).toBe(hero.attackCooldownMs / 2);
     // Rats survive: knight/greatsword/wizard kill in 2 hits, rogue in 3 faster hits.
-    expect(Math.ceil(RAT.maxHp / characterStats('knight').damage)).toBe(2);
-    expect(Math.ceil(RAT.maxHp / characterStats('greatsword').damage)).toBe(2);
-    expect(Math.ceil(RAT.maxHp / characterStats('rogue').damage)).toBe(3);
-    expect(Math.ceil(RAT.maxHp / characterStats('wizard').damage)).toBe(2);
+    expect(Math.ceil(rat.maxHp / characterStats('knight').damage)).toBe(2);
+    expect(Math.ceil(rat.maxHp / characterStats('greatsword').damage)).toBe(2);
+    expect(Math.ceil(rat.maxHp / characterStats('rogue').damage)).toBe(3);
+    expect(Math.ceil(rat.maxHp / characterStats('wizard').damage)).toBe(2);
   });
 });
 

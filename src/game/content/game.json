@@ -1,0 +1,207 @@
+{
+  "version": 1,
+  "balance": {
+    "interactRadius": 80,
+    "hero": {
+      "speed": 250,
+      "attackDamage": 34,
+      "attackRange": 92,
+      "attackHalfAngleDeg": 58,
+      "attackCooldownMs": 320,
+      "invulnerableMs": 750
+    },
+    "characters": {
+      "knight": {
+        "maxHp": 100,
+        "damageMultiplier": 1,
+        "attackSpeedMultiplier": 1,
+        "attackKind": "melee"
+      },
+      "greatsword": {
+        "maxHp": 75,
+        "damageMultiplier": 1.5,
+        "attackSpeedMultiplier": 1,
+        "attackKind": "melee"
+      },
+      "rogue": {
+        "maxHp": 65,
+        "damageMultiplier": 0.75,
+        "attackSpeedMultiplier": 2,
+        "attackKind": "melee"
+      },
+      "wizard": {
+        "maxHp": 50,
+        "damageMultiplier": 1.25,
+        "attackSpeedMultiplier": 1,
+        "attackKind": "fireball"
+      }
+    },
+    "rat": {
+      "maxHp": 68,
+      "speed": 82,
+      "contactDamage": 15,
+      "hitStunMs": 160,
+      "knockback": 240
+    },
+    "fireball": {
+      "speed": 440,
+      "lifetimeMs": 1200,
+      "spawnOffset": 26,
+      "chestOffset": 12,
+      "hitRadius": 28
+    }
+  },
+  "rooms": {
+    "tavern": {
+      "floorRole": "tavern-floor",
+      "wallRole": "tavern-wall",
+      "floorTintAlt": "#e6d2b8",
+      "grid": [
+        "################",
+        "#..............#",
+        "#..............#",
+        "#..............#",
+        "#..............#",
+        "#..............#",
+        "#..............#",
+        "#..............#",
+        "#..............#",
+        "#..............#",
+        "################"
+      ],
+      "spawn": { "x": 520, "y": 384 },
+      "spawnFromOther": { "x": 616, "y": 547.2 },
+      "ratSpawns": [],
+      "counter": { "x": 784, "y": 266, "width": 240, "height": 48 },
+      "keeper": { "x": 784, "y": 238 },
+      "keeperTalkPoint": { "x": 784, "y": 300 },
+      "keeperMarkerOffsetY": 60,
+      "door": { "x": 616, "y": 622 },
+      "doorPoint": { "x": 616, "y": 602 }
+    },
+    "basement": {
+      "floorRole": "floor",
+      "wallRole": "wall",
+      "floorTintAlt": "#dde5f2",
+      "grid": [
+        "################",
+        "#..............#",
+        "#..............#",
+        "#..............#",
+        "#..............#",
+        "#..............#",
+        "#..............#",
+        "#..............#",
+        "#..............#",
+        "#..............#",
+        "################"
+      ],
+      "spawn": { "x": 616, "y": 547.2 },
+      "spawnFromOther": { "x": 616, "y": 547.2 },
+      "ratSpawns": [
+        { "x": 808, "y": 216 },
+        { "x": 832, "y": 360 },
+        { "x": 496, "y": 264 }
+      ],
+      "exit": { "x": 616, "y": 622 },
+      "exitPoint": { "x": 616, "y": 602 }
+    }
+  },
+  "art": {
+    "floor": { "tile": { "col": 1, "row": 3 } },
+    "wall": { "tile": { "col": 4, "row": 3 } },
+    "tavern-floor": { "tile": { "col": 1, "row": 4 } },
+    "tavern-wall": {
+      "tile": { "col": 4, "row": 3 },
+      "tint": "#c48b56",
+      "tintAlpha": 0.45
+    },
+    "knight": { "tile": { "col": 0, "row": 8 } },
+    "greatsword": { "tile": { "col": 2, "row": 8 } },
+    "rogue": { "tile": { "col": 3, "row": 9 } },
+    "wizard": { "tile": { "col": 0, "row": 7 } },
+    "keeper": { "tile": { "col": 2, "row": 7 } },
+    "rat": { "tile": { "col": 3, "row": 10 } },
+    "fireball": { "tile": { "col": 5, "row": 2 } },
+    "bar-counter": { "tile": { "col": 3, "row": 6 } },
+    "door-closed": { "tile": { "col": 10, "row": 3 } },
+    "door-open": { "tile": { "col": 10, "row": 2 } },
+    "stairs-up": { "tile": { "col": 6, "row": 1 } }
+  },
+  "texts": {
+    "hp": "Здоровье",
+    "hint": "WASD — движение · мышь — прицел · ЛКМ — удар · E — действие · R — заново · Esc — выбор героя",
+    "defeat": "Вы пали...",
+    "restart": "R или клик — сыграть ещё раз",
+    "changeHero": "Esc — выбрать другого героя",
+    "questComplete": "Квест выполнен",
+    "doorLocked": "Дверь заперта",
+    "keyReceived": "Получен ключ от подвала",
+    "aleReceived": "Получена кружка эля",
+    "items": {
+      "key": "Ключ от подвала",
+      "ale": "Кружка эля"
+    },
+    "prompts": {
+      "talk": "Поговорить",
+      "openDoor": "Открыть дверь",
+      "exitBasement": "Выйти наверх"
+    },
+    "locations": {
+      "tavern": "Таверна",
+      "basement": "Подвал"
+    },
+    "objectives": {
+      "talkToKeeper": "Поговорите с тавернщиком",
+      "goToBasement": "Спуститесь в подвал",
+      "ratsLeft": "Крыс осталось",
+      "returnToKeeper": "Вернитесь к тавернщику",
+      "done": "Приключение удалось"
+    },
+    "select": {
+      "title": "Выберите героя",
+      "subtitle": "Четыре героя — четыре способа рубить крыс",
+      "hint": "Клик по карточке или клавиши 1–4 — начать",
+      "hp": "Здоровье",
+      "damage": "Урон",
+      "attackSpeed": "Скорость атаки",
+      "attack": "Атака",
+      "attackKinds": {
+        "melee": "Ближний бой",
+        "fireball": "Огненный шар"
+      }
+    },
+    "characters": {
+      "knight": {
+        "name": "Рыцарь",
+        "tagline": "Меч и щит: ровный боец ближнего боя."
+      },
+      "greatsword": {
+        "name": "Двуручник",
+        "tagline": "Тяжёлый двуручный меч: бьёт сильнее, но здоровья меньше."
+      },
+      "rogue": {
+        "name": "Плут",
+        "tagline": "Два кинжала: молниеносные удары, но хрупкое здоровье."
+      },
+      "wizard": {
+        "name": "Маг",
+        "tagline": "Посох и огненный шар в сторону курсора."
+      }
+    },
+    "speakerKeeper": "Тавернщик",
+    "dialogueNext": "E / ЛКМ — далее",
+    "dialogues": {
+      "offer": [
+        "Доброго вечера, странник! Беда у меня: в подвале завелись крысы, спасу нет.",
+        "Убей трёх крыс и возвращайся — я щедро отблагодарю. Вот ключ от двери в подвал, держи."
+      ],
+      "waiting": ["Крысы всё ещё шумят в подвале? Дверь внизу, ключ у тебя — ступай, герой."],
+      "reward": [
+        "Вот это работа! Крыс как не бывало — спасибо тебе, герой!",
+        "Держи кружку эля, лучшего в округе. Пей на здоровье!"
+      ],
+      "thanks": ["Приятного вечера, герой! Кружка эля всегда к твоим услугам."]
+    }
+  }
+}
