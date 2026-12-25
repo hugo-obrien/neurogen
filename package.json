@@ -2,6 +2,9 @@
   "name": "knight-quest",
   "private": true,
   "version": "0.1.0",
+  "private": true,
+  "license": "SEE LICENSE IN LICENSE",
+  "author": "Hugo O'Brien (Vain Labor)",
   "description": "2D top-down (3/4 view) action game: a knight with a sword explores rooms full of enemies. Phaser 3 + TypeScript + Vite.",
   "type": "module",
   "scripts": {

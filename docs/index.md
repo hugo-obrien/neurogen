@@ -19,7 +19,7 @@
 | [`answers.md`](answers.md) | Ответы пользователя, допущения по умолчанию, открытые вопросы |
 | [`workflow.md`](workflow.md) | Цикл задачи, git, матрица «что менять → что обновить», DoR/DoD, формат отчёта |
 | [`testing.md`](testing.md) | Уровни проверки, юнит-тесты, плейтест, регрессионный чек-лист |
-| [`decisions/README.md`](decisions/README.md) | Реестр ADR; [0001 стек](decisions/0001-tech-stack.md), [0002 пайплайн графики](decisions/0002-placeholder-first-art.md), [0003 инструменты](decisions/0003-tooling-winget.md), [0004 рендеринг 3/4](decisions/0004-three-quarter-view-rendering.md) |
+| [`decisions/README.md`](decisions/README.md) | Реестр ADR; [0001 стек](decisions/0001-tech-stack.md), [0002 пайплайн графики](decisions/0002-placeholder-first-art.md), [0003 инструменты](decisions/0003-tooling-winget.md), [0004 рендеринг 3/4](decisions/0004-three-quarter-view-rendering.md), [0005 проприетарная лицензия](decisions/0005-proprietary-license.md) |
 
 ## Техническая документация
 

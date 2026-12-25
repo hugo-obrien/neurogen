@@ -82,5 +82,6 @@ docs/                проектная и агентская документа
 
 ## Лицензии
 
-- Код игры: лицензия пока не выбрана (см. открытые вопросы в `docs/answers.md`).
+- Код игры — **проприетарная лицензия** (все права защищены): © 2026 Hugo O'Brien, студия Vain Labor. Условия — в [`LICENSE`](LICENSE); см. [`docs/decisions/0005-proprietary-license.md`](docs/decisions/0005-proprietary-license.md).
+- Сторонние компоненты и их лицензии — [`public/THIRD-PARTY-NOTICES.txt`](public/THIRD-PARTY-NOTICES.txt) (копируется в `dist/` при сборке): Phaser 3.90.0 — MIT, звуки из `jsfxr` — public domain, инструменты разработки в сборку не входят.
 - `public/assets/vendor/kenney-tiny-dungeon/` — CC0 1.0, автор Kenney (www.kenney.nl), см. `LICENSE.txt` рядом.
